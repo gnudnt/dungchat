@@ -1,34 +1,24 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // Kích hoạt Validation toàn cục (cho DTO)
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true, // Tự động loại bỏ các field thừa không có trong DTO
+  }));
+  
+  // Bật CORS (để Frontend gọi được API)
   app.enableCors();
 
-  // Use DocumentBuilder to create a new Swagger document configuration
-  const config = new DocumentBuilder()
-    .setTitle('Staff APIs')
-    .setDescription(
-      `
-    - Authentication: Bearer token
-    - Pagination: /endpoint?take=50&page=2
-    - Filter: ?filters={"status":"done","from":"2024-06-09T07:04:02.381Z","to":"2024-06-10T18:33:36.760Z"}
-    `,
-    )
-    .setVersion('0.1') // Set the version of the API
-    .addBearerAuth({
-      name: 'authorization',
-      in: 'header',
-      description: 'Authentication token',
-      type: 'apiKey',
-    })
-    .build();
+  // Lấy PORT từ config
+  const configService = app.get(ConfigService);
+  const port = configService.get<number>('PORT') || 3000;
 
-  const document = SwaggerModule.createDocument(app, config);
-
-  SwaggerModule.setup('docs', app, document);
-  await app.listen(8888);
+  await app.listen(port);
+  console.log(`Application is running on: http://localhost:${port}`);
 }
 bootstrap();
