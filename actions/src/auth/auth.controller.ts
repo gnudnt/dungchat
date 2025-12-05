@@ -37,7 +37,6 @@ export class AuthController {
     return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 
-  // --- ĐÂY LÀ PHẦN BẠN ĐANG THIẾU ---
   @UseGuards(AuthGuard('jwt')) // Bắt buộc có Token mới vào được
   @Post('logout')
   async logout(@Request() req) {
