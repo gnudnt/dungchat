@@ -14,6 +14,43 @@ export class User {
   @Column({ nullable: true })
   fullName: string;
 
+  // --- THÔNG TIN PROFILE MỚI (STEP 1-6) ---
+  @Column({ nullable: true })
+  school: string;
+
+  @Column({ nullable: true })
+  age: number;
+
+  @Column({ nullable: true })
+  gender: string;
+
+  @Column({ nullable: true })
+  gradeLevel: string;
+
+  @Column({ nullable: true, type: 'text' }) // Bio có thể dài nên dùng text
+  bio: string;
+
+  @Column('simple-array', { nullable: true }) // Lưu mảng các môn học: "Math,Physics"
+  subjects: string[];
+
+  // Lưu object JSON cho lịch học (VD: { days: ["Mon"], times: ["Morning"] })
+  @Column('jsonb', { nullable: true }) 
+  studySchedule: any; 
+
+  @Column({ nullable: true })
+  studyStyle: string; // Pomodoro, Deep Work...
+
+  @Column('simple-array', { nullable: true }) // Mảng mục tiêu
+  learningGoals: string[];
+
+  @Column({ nullable: true })
+  recentAchievement: string;
+
+  @Column({ nullable: true, type: 'text' }) 
+  avatar: string;
+  // ----------------------------------------
+
+  // Các trường cũ giữ nguyên
   @Column({ default: false })
   isVerified: boolean;
 
@@ -26,13 +63,11 @@ export class User {
   @Column({ nullable: true, type: 'timestamp' })
   resetPasswordExpires: Date;
 
-  // --- THÊM 2 CỘT NÀY CHO TÍNH NĂNG CHỐNG BRUTE FORCE ---
   @Column({ default: 0 })
-  failedLoginAttempts: number; // Số lần đăng nhập sai
+  failedLoginAttempts: number;
 
   @Column({ nullable: true, type: 'timestamp' })
-  lockUntil: Date; // Thời gian bị khóa đến khi nào
-  // -----------------------------------------------------
+  lockUntil: Date;
 
   @CreateDateColumn()
   createdAt: Date;

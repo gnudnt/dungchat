@@ -6,6 +6,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { MailerService } from '@nestjs-modules/mailer';
 import { v4 as uuidv4 } from 'uuid';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class AuthService {
@@ -15,7 +16,7 @@ export class AuthService {
     private mailerService: MailerService,
   ) {}
 
-  // --- 1. REGISTER
+  // --- 1. REGISTER (EMAIL ĐẸP + NỘI DUNG CHI TIẾT) ---
   async register(registerDto: RegisterDto) {
     const existingUser = await this.usersService.findByEmail(registerDto.email);
     if (existingUser) {
@@ -32,45 +33,49 @@ export class AuthService {
       verificationToken: verificationToken,
     });
 
+    // Link trỏ về Frontend (3001)
     const verifyLink = `http://localhost:3001/verify-email?token=${verificationToken}`;
     
-    // GỬI MAIL REGISTER 
+    // Gửi mail đẹp
     await this.mailerService.sendMail({
       to: newUser.email,
       subject: 'Welcome to Study Buddy Match! Please Verify Your Email',
       html: `
         <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f4f6f8; padding: 20px;">
           <div style="background-color: #000000; padding: 25px; border-top-left-radius: 8px; border-top-right-radius: 8px; text-align: center;">
-            <h2 style="color: #f1c40f; margin: 0; font-size: 24px; font-weight: bold;">Study Buddy Match</h2>
+            <h2 style="color: #f1c40f; margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 1px;">Study Buddy Match</h2>
           </div>
           
           <div style="background-color: #ffffff; padding: 40px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; color: #333333; line-height: 1.6;">
-            <h2 style="margin-top: 0; font-size: 22px; color: #111;">Hello ${newUser.fullName || 'there'}! 👋</h2>
+            <h2 style="margin-top: 0; font-size: 22px; color: #111;">Hello ${newUser.fullName || 'Student'}! 👋</h2>
             
-            <p style="font-size: 16px; margin-bottom: 20px;">
-              Thank you for joining <strong>Study Buddy Match</strong>. We're excited to help you find the perfect study partner and achieve your learning goals.
+            <p style="font-size: 16px; margin-bottom: 20px; color: #555;">
+              Thank you for joining <strong>Study Buddy Match</strong>. We are excited to have you on board! You are just one step away from finding your perfect study partner.
             </p>
             
-            <p style="font-size: 16px; margin-bottom: 30px;">
-              To get started, please verify your email address by clicking the button below. This ensures your account is secure and allows you to access all features.
+            <p style="font-size: 16px; margin-bottom: 30px; color: #555;">
+              To ensure the security of your account and access all features, please verify your email address by clicking the button below:
             </p>
 
             <div style="text-align: center; margin-bottom: 35px;">
-              <a href="${verifyLink}" style="background-color: #f1c40f; color: #000000; text-decoration: none; padding: 15px 35px; font-weight: bold; border-radius: 5px; display: inline-block; font-size: 16px;">Verify Email Address</a>
+              <a href="${verifyLink}" style="background-color: #f1c40f; color: #000000; text-decoration: none; padding: 15px 35px; font-weight: bold; border-radius: 5px; display: inline-block; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                Verify My Email
+              </a>
             </div>
 
-            <p style="font-size: 14px; color: #666; border-top: 1px solid #eee; padding-top: 20px;">
-              If the button above doesn't work, copy and paste this link into your browser:<br>
+            <p style="font-size: 14px; color: #888; border-top: 1px solid #eee; padding-top: 20px;">
+              If the button above doesn't work, please click here:<br>
               <a href="${verifyLink}" style="color: #007bff; word-break: break-all;">Welcome to Study Buddy Match</a>
             </p>
             
-            <p style="font-size: 14px; color: #999; margin-top: 20px;">
-              If you didn't create an account with us, you can safely ignore this email.
+            <p style="font-size: 14px; color: #aaa; margin-top: 20px;">
+              If you didn't create an account with Study Buddy Match, you can safely ignore this email.
             </p>
           </div>
           
           <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #888;">
-            © 2025 Study Buddy Match. All rights reserved.
+            © 2025 Study Buddy Match Inc. All rights reserved.<br>
+            Sent with ❤️ for better learning.
           </div>
         </div>
       `,
@@ -89,7 +94,7 @@ export class AuthService {
     return { message: 'Xác thực email thành công! Bây giờ bạn có thể đăng nhập.' };
   }
 
-  // --- 3. LOGIN ---
+  // --- 3. LOGIN (CÓ CẢNH BÁO KHÓA TÀI KHOẢN ĐẸP) ---
   async login(loginDto: LoginDto) {
     const user = await this.usersService.findByEmail(loginDto.email);
     if (!user) throw new UnauthorizedException('Tài khoản không tồn tại.');
@@ -118,12 +123,22 @@ export class AuthService {
       await this.usersService.updateFailedLogin(user.id, newAttempts, newLockUntil);
 
       if (newAttempts >= 5) {
-        // Mail cảnh báo khóa (Giữ nguyên logic cũ)
+        // Gửi mail cảnh báo đẹp
         try {
            await this.mailerService.sendMail({
             to: user.email,
-            subject: 'Security Alert: Account Locked',
-            html: `<p>Your account has been locked for 5 minutes due to multiple failed login attempts.</p>`
+            subject: '🚨 Security Alert: Account Locked',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <div style="background-color: #fff0f0; padding: 20px; border: 1px solid #ffcccc; border-radius: 8px;">
+                  <h2 style="color: #cc0000; margin-top: 0;">Account Temporarily Locked</h2>
+                  <p>Hello <strong>${user.fullName}</strong>,</p>
+                  <p>We noticed 5 consecutive failed login attempts to your account. For your security, we have locked your account for <strong>5 minutes</strong>.</p>
+                  <p>If this was you, please wait and try again.</p>
+                  <p><strong>If this wasn't you, someone might be trying to access your account.</strong></p>
+                </div>
+              </div>
+            `
            });
         } catch(e) {}
         throw new ForbiddenException('Bạn đã nhập sai quá 5 lần. Tài khoản bị khóa trong 5 phút.');
@@ -143,7 +158,7 @@ export class AuthService {
     };
   }
 
-  // --- 4. FORGOT PASS  ---
+  // --- 4. FORGOT PASSWORD (MAIL ĐẸP + MÃ SỐ TO) ---
   async forgotPassword(email: string) {
     const user = await this.usersService.findByEmail(email);
     if (!user) {
@@ -156,29 +171,29 @@ export class AuthService {
 
     await this.usersService.updateResetToken(email, resetToken, expiryDate);
 
-    // GỬI MAIL RESET PASS 
+    // Gửi mail Reset Pass đẹp
     await this.mailerService.sendMail({
       to: user.email,
-      subject: 'Reset Password Request - Study Buddy Match',
+      subject: 'Reset Password Code - Study Buddy Match',
       html: `
         <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f4f6f8; padding: 20px;">
           <div style="background-color: #000000; padding: 25px; border-top-left-radius: 8px; border-top-right-radius: 8px; text-align: center;">
-            <h2 style="color: #f1c40f; margin: 0; font-size: 24px; font-weight: bold;">Study Buddy Match</h2>
+            <h2 style="color: #f1c40f; margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 1px;">Study Buddy Match</h2>
           </div>
           
           <div style="background-color: #ffffff; padding: 40px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; color: #333333; line-height: 1.6;">
             <h2 style="margin-top: 0; font-size: 22px; color: #111;">Password Reset Request</h2>
             
-            <p style="font-size: 16px; margin-bottom: 20px;">
-              We received a request to reset the password for your account. If you made this request, please use the verification code below to proceed.
+            <p style="font-size: 16px; margin-bottom: 20px; color: #555;">
+              We received a request to reset the password for your account. If you made this request, please use the verification code below:
             </p>
             
-            <div style="background-color: #f8f9fa; padding: 20px; text-align: center; border: 2px dashed #333; margin: 30px 0; border-radius: 8px;">
-              <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #000;">${resetToken}</span>
+            <div style="background-color: #f8f9fa; padding: 25px; text-align: center; border: 2px dashed #333; margin: 30px 0; border-radius: 8px;">
+              <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #000000;">${resetToken}</span>
             </div>
 
-            <p style="font-size: 14px; color: #555; text-align: center; margin-bottom: 30px;">
-              This code will expire in <strong>10 minutes</strong>.
+            <p style="font-size: 14px; color: #e74c3c; text-align: center; margin-bottom: 30px; font-weight: bold;">
+              This code will expire in 10 minutes.
             </p>
 
             <p style="font-size: 14px; color: #999; border-top: 1px solid #eee; padding-top: 20px;">
@@ -187,7 +202,7 @@ export class AuthService {
           </div>
           
           <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #888;">
-            © 2025 Study Buddy Match. All rights reserved.
+            © 2025 Study Buddy Match Inc. All rights reserved.
           </div>
         </div>
       `,
@@ -208,5 +223,21 @@ export class AuthService {
   // --- 6. LOGOUT ---
   async logout(userId: string) {
     return { message: 'Đăng xuất thành công.' };
+  }
+
+  // --- 7. CHANGE PASSWORD ---
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.usersService.findOne(userId);
+    if (!user) throw new UnauthorizedException('User không tồn tại');
+
+    const isMatch = await bcrypt.compare(dto.currentPassword, user.password);
+    if (!isMatch) {
+      throw new BadRequestException('Mật khẩu hiện tại không chính xác');
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, 10);
+    await this.usersService.updatePassword(userId, newHash);
+
+    return { message: 'Đổi mật khẩu thành công!' };
   }
 }

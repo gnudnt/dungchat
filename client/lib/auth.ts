@@ -28,14 +28,20 @@ export const authService = {
     return res.data;
   },
 
-  // Gửi yêu cầu quên mật khẩu (Nhận Email -> Gửi OTP)
+  // Quên mật khẩu
   forgotPassword: async (email: string) => {
     return await api.post('/auth/forgot-password', { email });
   },
 
-  // Đặt lại mật khẩu (Gửi OTP + Pass mới)
+  // Đặt lại mật khẩu
   resetPassword: async (token: string, newPassword: string) => {
     return await api.post('/auth/reset-password', { token, newPassword });
+  },
+
+  // --- [MỚI] ĐỔI MẬT KHẨU ---
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    // Gọi API PATCH /auth/change-password
+    return await api.patch('/auth/change-password', { currentPassword, newPassword });
   },
 
   // Đăng xuất

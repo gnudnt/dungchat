@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
@@ -10,6 +11,18 @@ export class UsersService {
     private usersRepository: Repository<User>,
   ) {}
 
+  // Tìm user theo ID (để hiển thị profile)
+  async findOne(id: string): Promise<User> {
+    return this.usersRepository.findOne({ where: { id } });
+  }
+
+  // Cập nhật Profile (Dùng cho cả 6 bước)
+  async update(id: string, updateProfileDto: UpdateProfileDto) {
+    await this.usersRepository.update(id, updateProfileDto);
+    return this.findOne(id); // Trả về user mới sau khi update
+  }
+
+  // --- CÁC HÀM CŨ (GIỮ NGUYÊN) ---
   async findByEmail(email: string): Promise<User | null> {
     return this.usersRepository.findOne({ where: { email } });
   }
@@ -50,13 +63,11 @@ export class UsersService {
       password: newHash,
       resetPasswordToken: null,
       resetPasswordExpires: null,
-      // Khi đổi mật khẩu thành công, cũng nên reset luôn các giới hạn đăng nhập
       failedLoginAttempts: 0,
       lockUntil: null,
     });
   }
 
-  // --- HÀM MỚI: Xử lý khóa tài khoản ---
   async updateFailedLogin(userId: string, attempts: number, lockUntil: Date | null) {
     return this.usersRepository.update(userId, {
       failedLoginAttempts: attempts,
@@ -64,17 +75,10 @@ export class UsersService {
     });
   }
 
-  // --- HÀM MỚI: Reset lại trạng thái bình thường ---
   async resetLoginAttempts(userId: string) {
     return this.usersRepository.update(userId, {
       failedLoginAttempts: 0,
       lockUntil: null,
     });
   }
-  // -------------------------------------
-
-  findAll() { return `This action returns all users`; }
-  findOne(id: number) { return `This action returns a #${id} user`; }
-  update(id: number, updateUserDto: any) { return `This action updates a #${id} user`; }
-  remove(id: number) { return `This action removes a #${id} user`; }
 }
