@@ -1,15 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { CreateCommunityDto } from './dto/create-community.dto';
 import { UpdateCommunityDto } from './dto/update-community.dto';
+import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
 export class CommunityService {
+
+  constructor(private readonly prisma: PrismaService) { }
+
+
   create(createCommunityDto: CreateCommunityDto) {
     return 'This action adds a new community';
   }
 
   findAll() {
-    return `This action returns all community`;
+    return this.prisma.communityPost.findMany({});
   }
 
   findOne(id: number) {
