@@ -99,8 +99,11 @@ export default function ProfileSetupPage() {
       }
       const reader = new FileReader()
       reader.onloadend = () => {
+        // 👇 reader.result chính là chuỗi: "data:image/png;base64,iVBORw0KGgo..."
+        // Nó được gán vào state formData.avatar
         setFormData(prev => ({ ...prev, avatar: reader.result as string }))
       }
+      // 👇 Hàm này chuyển File ảnh -> Chuỗi văn bản Base64
       reader.readAsDataURL(file)
     }
   }
