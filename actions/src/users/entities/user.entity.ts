@@ -45,7 +45,8 @@ export class User {
 
   @Column({ nullable: true })
   recentAchievement: string;
-
+  
+// type: 'text' -> Cho phép lưu chuỗi Base64 siêu dài
   @Column({ nullable: true, type: 'text' }) 
   avatar: string;
   // ----------------------------------------

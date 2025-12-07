@@ -7,16 +7,15 @@ import { ConfigService } from '@nestjs/config';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(configService: ConfigService) {
     super({
-      // Lấy token từ Header "Authorization: Bearer <token>"
+      // Quan trọng: Dòng này bảo Server tìm Token ở Header "Authorization: Bearer ..."
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      ignoreExpiration: false, // Nếu token hết hạn -> Tự động lỗi 401
-      secretOrKey: configService.get<string>('JWT_SECRET'), // Lấy secret từ .env
+      ignoreExpiration: false,
+      secretOrKey: configService.get<string>('JWT_SECRET') || 'secretKeyCuaBan', // Fallback nếu .env lỗi
     });
   }
 
-  // Hàm này chạy sau khi token verify thành công
   async validate(payload: any) {
-    // Trả về thông tin user vào biến req.user
+    // Payload là thông tin đã giải mã từ Token
     return { userId: payload.sub, email: payload.email };
   }
 }

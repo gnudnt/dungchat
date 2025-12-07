@@ -18,6 +18,7 @@ export class UsersService {
 
   // Cập nhật Profile (Dùng cho cả 6 bước)
   async update(id: string, updateProfileDto: UpdateProfileDto) {
+  //Lệnh này tương đương SQL: UPDATE users SET avatar = 'data:image...' WHERE id = ...
     await this.usersRepository.update(id, updateProfileDto);
     return this.findOne(id); // Trả về user mới sau khi update
   }
