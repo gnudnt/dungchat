@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Study Buddy Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    body{background:#0f172a;color:#fff;font-family:sans-serif}
+    video{width:100%;height:100%;object-fit:cover;border-radius:12px;background:#1e293b;border:1px solid #334155}
+    .btn-control{padding:12px;border-radius:50%;cursor:pointer;transition:0.2s;display:flex;align-items:center;justify-content:center}
+    .btn-control:hover{background:rgba(255,255,255,0.1)}
+    .btn-off{background:#ef4444 !important;color:white}
+    .btn-active{background:#3b82f6;color:white}
+  </style>
+</head>
+<body>
+  <div id="lobby" class="fixed inset-0 flex items-center justify-center z-50 bg-slate-900">
+    <div class="bg-slate-800 p-8 rounded-xl w-96 border border-slate-700 shadow-2xl">
+      <h1 class="text-2xl font-bold text-blue-500 mb-6 text-center">Video Call System</h1>
+      
+      <div id="loginBox">
+        <input id="myUser" type="text" placeholder="Tên của bạn..." class="w-full p-3 mb-4 rounded bg-slate-700 text-white border border-slate-600 focus:border-blue-500 outline-none">
+        <button onclick="login()" class="w-full bg-blue-600 p-3 rounded-lg font-bold hover:bg-blue-700 transition">Đăng Nhập</button>
+      </div>
+
+      <div id="callBox" class="hidden">
+        <p class="text-slate-400 text-sm mb-1 text-center">Xin chào <b id="welcome" class="text-white">...</b></p>
+        <input id="targetUser" type="text" placeholder="Gọi cho ai..." class="w-full p-3 mb-4 rounded bg-slate-700 text-white border border-slate-600 focus:border-green-500 outline-none">
+        <button id="btnCall" onclick="call()" class="w-full bg-green-600 p-3 rounded-lg font-bold hover:bg-green-700 transition flex items-center justify-center gap-2">
+          <i data-lucide="video"></i> Gọi Video
+        </button>
+        <p id="status" class="text-yellow-500 text-sm mt-3 text-center h-5"></p>
+      </div>
+
+      <div id="incomingBox" class="hidden mt-4 p-4 bg-slate-900 rounded-lg border border-blue-500 text-center animate-bounce-slow">
+        <p class="font-bold text-lg mb-1 text-white"><span id="callerName">...</span> đang gọi!</p>
+        <div class="flex gap-3 justify-center mt-3">
+          <button onclick="answer('accept')" class="bg-green-600 px-6 py-2 rounded-lg font-bold hover:bg-green-700">Nghe</button>
+          <button onclick="answer('reject')" class="bg-red-600 px-6 py-2 rounded-lg font-bold hover:bg-red-700">Tắt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="videoUI" class="hidden h-screen w-full flex flex-col p-4">
+    <div class="flex justify-between items-center mb-4 px-2">
+      <div class="flex items-center gap-2">
+        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+        <span class="font-bold text-lg tracking-wide">Đang gọi...</span>
+      </div>
+      <button onclick="endCall()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded font-bold">Kết thúc</button>
+    </div>
+    
+    <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 mb-20 md:mb-4 relative">
+      <div class="relative">
+        <video id="localVideo" autoplay muted playsinline></video>
+        <div class="absolute bottom-4 left-4 bg-black/60 px-3 py-1 rounded-lg text-sm font-bold backdrop-blur-sm">Bạn</div>
+      </div>
+      <div class="relative">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div class="absolute inset-0 flex items-center justify-center bg-slate-800 -z-10 text-slate-500">Đang kết nối...</div>
+        <div class="absolute bottom-4 left-4 bg-black/60 px-3 py-1 rounded-lg text-sm font-bold backdrop-blur-sm">Đối phương</div>
+      </div>
+    </div>
+
+    <div class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800/90 backdrop-blur border border-slate-700 p-3 rounded-2xl flex items-center gap-4 shadow-2xl z-50">
+      <button id="btnMic" onclick="toggleMic()" class="btn-control bg-slate-700 w-12 h-12"><i data-lucide="mic"></i></button>
+      <button id="btnCam" onclick="toggleCam()" class="btn-control bg-slate-700 w-12 h-12"><i data-lucide="video"></i></button>
+      <button id="btnShare" onclick="shareScreen()" class="btn-control bg-slate-700 w-12 h-12"><i data-lucide="monitor-up"></i></button>
+    </div>
+  </div>
+
+  <script>
+    const DOMAIN = '167.172.67.111.nip.io';
+    const WS_URL = `wss://${DOMAIN}/ws`;
+    
+    // Cấu hình TURN hỗ trợ TCP/UDP cho 4G
+    const ICE = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { 
+          urls: [`turn:${DOMAIN}:3478?transport=udp`, `turn:${DOMAIN}:3478?transport=tcp`],
+          username: 'admin', credential: 'admin123' 
+        }
+      ]
+    };
+    
+    let ws, pc, localSt, myName, callingUser, isMicOn=true, isCamOn=true, isSharing=false, screenStream;
+    const els = { login:document.getElementById('loginBox'), call:document.getElementById('callBox'), inc:document.getElementById('incomingBox'), lobby:document.getElementById('lobby'), vid:document.getElementById('videoUI') };
+    lucide.createIcons();
+
+    function login(){ myName=document.getElementById('myUser').value; if(!myName)return; ws=new WebSocket(WS_URL); ws.onopen=()=>ws.send(JSON.stringify({type:'login',name:myName})); ws.onmessage=m=>handleMsg(JSON.parse(m.data)); ws.onclose=()=>alert('Mất kết nối server'); }
+    
+    async function handleMsg(m){
+      if(m.type==='login_success'){ els.login.classList.add('hidden'); els.call.classList.remove('hidden'); document.getElementById('welcome').innerText=m.name; }
+      else if(m.type==='incoming_call'){ callingUser=m.from; document.getElementById('callerName').innerText=m.from; els.call.classList.add('hidden'); els.inc.classList.remove('hidden'); }
+      else if(m.type==='start_call'){ els.lobby.classList.add('hidden'); els.vid.classList.remove('hidden'); startWebRTC(m.room); }
+      else if(m.type==='offer'){ if(!pc) await new Promise(r=>setTimeout(r,500)); await pc.setRemoteDescription(m.offer); const ans=await pc.createAnswer(); await pc.setLocalDescription(ans); ws.send(JSON.stringify({type:'answer',answer:ans})); }
+      else if(m.type==='answer') await pc.setRemoteDescription(m.answer);
+      else if(m.type==='candidate'&&m.candidate) pc.addIceCandidate(m.candidate);
+      else if(m.type==='user_not_found'){ document.getElementById('status').innerText='Offline'; document.getElementById('btnCall').disabled=false; }
+    }
+
+    function call(){ const t=document.getElementById('targetUser').value; if(!t)return; document.getElementById('btnCall').disabled=true; document.getElementById('status').innerText='Connecting...'; ws.send(JSON.stringify({type:'call_request',target:t})); }
+    function answer(res){ ws.send(JSON.stringify({type:'call_response',to:callingUser,response:res})); if(res==='reject'){els.inc.classList.add('hidden');els.call.classList.remove('hidden');} }
+    function endCall(){ location.reload(); }
+
+    function toggleMic(){ if(!localSt)return; const t=localSt.getAudioTracks()[0]; if(t){ isMicOn=!isMicOn; t.enabled=isMicOn; document.getElementById('btnMic').classList.toggle('btn-off'); } }
+    function toggleCam(){ if(!localSt||isSharing)return; const t=localSt.getVideoTracks()[0]; if(t){ isCamOn=!isCamOn; t.enabled=isCamOn; document.getElementById('btnCam').classList.toggle('btn-off'); } }
+    
+    async function shareScreen(){
+      if(isSharing){ stopSharing(); return; }
+      try{ screenStream=await navigator.mediaDevices.getDisplayMedia({video:true}); const t=screenStream.getVideoTracks()[0]; const s=pc.getSenders().find(s=>s.track.kind==='video'); if(s)s.replaceTrack(t); document.getElementById('localVideo').srcObject=screenStream; isSharing=true; document.getElementById('btnShare').classList.add('btn-active'); t.onended=()=>stopSharing(); }catch(e){}
+    }
+    
+    function stopSharing(){ 
+      if(!isSharing)return; const t=localSt.getVideoTracks()[0]; const s=pc.getSenders().find(s=>s.track.kind==='video'); if(s)s.replaceTrack(t); document.getElementById('localVideo').srcObject=localSt; if(screenStream)screenStream.getTracks().forEach(t=>t.stop()); isSharing=false; document.getElementById('btnShare').classList.remove('btn-active'); 
+    }
+
+    async function startWebRTC(room){
+      try{ localSt=await navigator.mediaDevices.getUserMedia({video:true,audio:true}); document.getElementById('localVideo').srcObject=localSt; }catch(e){alert('Lỗi Camera!');return;}
+      pc=new RTCPeerConnection(ICE); localSt.getTracks().forEach(t=>pc.addTrack(t,localSt));
+      pc.ontrack=e=>document.getElementById('remoteVideo').srcObject=e.streams[0];
+      pc.onicecandidate=e=>{if(e.candidate)ws.send(JSON.stringify({type:'candidate',candidate:e.candidate}));};
+      ws.send(JSON.stringify({type:'join',room}));
+      
+      // Delay 2s để tránh lỗi kết nối
+      if(document.getElementById('btnCall').disabled){ setTimeout(async()=>{ const offer=await pc.createOffer(); await pc.setLocalDescription(offer); ws.send(JSON.stringify({type:'offer',offer:pc.localDescription})); }, 2000); }
+    }
+  </script>
+</body>
+</html>
