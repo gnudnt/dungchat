@@ -12,7 +12,17 @@ export class UsersService {
   }
 
   findAll() {
-    return this.prisma.user.findMany();
+    return this.prisma.user.findMany({
+      include: {
+        profile: {
+          include: {
+            tagLevel: true,
+            tagSubject: true,
+          },
+        },
+      },
+      take: 100, // Limit để không quá nhiều
+    });
   }
 
   findOne(id: string) {

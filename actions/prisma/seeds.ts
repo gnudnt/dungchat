@@ -1,7 +1,31 @@
 import { PrismaClient } from '@prisma/client';
+import * as crypto from 'crypto';
 
 // initialize Prisma Client
 const prisma = new PrismaClient();
+
+// Helper function to generate random date between two dates
+function randomDate(start: Date, end: Date): Date {
+  return new Date(
+    start.getTime() + Math.random() * (end.getTime() - start.getTime()),
+  );
+}
+
+// Helper function to hash password (simple hash for testing)
+function hashPassword(password: string): string {
+  return crypto.createHash('sha256').update(password).digest('hex');
+}
+
+// Helper function to generate random item from array
+function randomItem<T>(array: T[]): T {
+  return array[Math.floor(Math.random() * array.length)];
+}
+
+// Helper function to generate random items from array (multiple)
+function randomItems<T>(array: T[], count: number): T[] {
+  const shuffled = [...array].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, count);
+}
 
 async function clearData() {
   const tablenames = await prisma.$queryRaw<
@@ -13,73 +37,353 @@ async function clearData() {
     .filter((name) => name !== '_prisma_migrations'); // Không xóa bảng migrations của Prisma
 
   try {
-    // Vô hiệu hóa trigger (tùy chọn nhưng giúp tăng tốc)
-    // await prisma.$executeRawUnsafe(`ALTER TABLE ${tables.map(t => `"${t}"`).join(', ')} DISABLE TRIGGER ALL;`);
-
-    // Chạy lệnh TRUNCATE để xóa dữ liệu
-    // RESTART IDENTITY: Reset lại cột ID tự tăng
-    // CASCADE: Tự động xóa dữ liệu ở các bảng có khóa ngoại liên quan
     await prisma.$executeRawUnsafe(
       `TRUNCATE TABLE ${tables.map(t => `"${t}"`).join(', ')} RESTART IDENTITY CASCADE;`
     );
-
-    // Bật lại trigger
-    // await prisma.$executeRawUnsafe(`ALTER TABLE ${tables.map(t => `"${t}"`).join(', ')} ENABLE TRIGGER ALL;`);
-
-    console.log('Xóa hết dữ liệu ở tất cả các bảng thành công!');
+    console.log('✅ Đã xóa hết dữ liệu ở tất cả các bảng!');
   } catch (error) {
-    console.error('Có lỗi xảy ra khi xóa dữ liệu:', error);
-  } finally {
-    await prisma.$disconnect();
+    console.error('❌ Có lỗi xảy ra khi xóa dữ liệu:', error);
   }
 }
 
-async function initSeeds() {
+async function seedTags() {
+  console.log('🌱 Đang seed các tag tables...');
 
+  // Seed Roles
+  const studentRole = await prisma.role.create({
+    data: {
+      rolesname: 'student',
+    },
+  });
+
+  const adminRole = await prisma.role.create({
+    data: {
+      rolesname: 'admin',
+    },
+  });
+
+  // Seed Tag Subjects
+  const subjects = [
+    { code: 'math', name: 'Toán học' },
+    { code: 'physics', name: 'Vật lý' },
+    { code: 'chemistry', name: 'Hóa học' },
+    { code: 'biology', name: 'Sinh học' },
+    { code: 'english', name: 'Tiếng Anh' },
+    { code: 'literature', name: 'Ngữ văn' },
+    { code: 'history', name: 'Lịch sử' },
+    { code: 'geography', name: 'Địa lý' },
+    { code: 'computer', name: 'Tin học' },
+    { code: 'art', name: 'Mỹ thuật' },
+  ];
+
+  const tagSubjects = await Promise.all(
+    subjects.map((subject) =>
+      prisma.tagSubject.create({
+        data: subject,
+      }),
+    ),
+  );
+
+  // Seed Tag Levels
+  const levels = [
+    { code: 'elementary', name: 'Tiểu học' },
+    { code: 'middle', name: 'THCS' },
+    { code: 'high', name: 'THPT' },
+    { code: 'university', name: 'Đại học' },
+    { code: 'graduate', name: 'Sau đại học' },
+  ];
+
+  const tagLevels = await Promise.all(
+    levels.map((level) =>
+      prisma.tagLevel.create({
+        data: level,
+      }),
+    ),
+  );
+
+  // Seed Tag Genders
+  const genders = [
+    { code: 'male', name: 'Nam' },
+    { code: 'female', name: 'Nữ' },
+    { code: 'other', name: 'Khác' },
+  ];
+
+  const tagGenders = await Promise.all(
+    genders.map((gender) =>
+      prisma.tagGender.create({
+        data: gender,
+      }),
+    ),
+  );
+
+  // Seed Tag Study Styles
+  const studyStyles = [
+    { code: 'visual', name: 'Học bằng hình ảnh' },
+    { code: 'auditory', name: 'Học bằng âm thanh' },
+    { code: 'kinesthetic', name: 'Học bằng thực hành' },
+    { code: 'reading', name: 'Học bằng đọc' },
+    { code: 'group', name: 'Học nhóm' },
+    { code: 'individual', name: 'Học cá nhân' },
+  ];
+
+  const tagStudyStyles = await Promise.all(
+    studyStyles.map((style) =>
+      prisma.tagStudyStyle.create({
+        data: style,
+      }),
+    ),
+  );
+
+  // Seed Tag Learning Goals
+  const learningGoals = [
+    { code: 'exam', name: 'Thi cử' },
+    { code: 'improve', name: 'Cải thiện điểm số' },
+    { code: 'understand', name: 'Hiểu sâu kiến thức' },
+    { code: 'practice', name: 'Luyện tập' },
+    { code: 'review', name: 'Ôn tập' },
+    { code: 'homework', name: 'Làm bài tập' },
+  ];
+
+  const tagLearningGoals = await Promise.all(
+    learningGoals.map((goal) =>
+      prisma.tagLearningGoal.create({
+        data: goal,
+      }),
+    ),
+  );
+
+  // Seed Tag Study Days
+  const studyDays = [
+    { code: 'monday', name: 'Thứ 2' },
+    { code: 'tuesday', name: 'Thứ 3' },
+    { code: 'wednesday', name: 'Thứ 4' },
+    { code: 'thursday', name: 'Thứ 5' },
+    { code: 'friday', name: 'Thứ 6' },
+    { code: 'saturday', name: 'Thứ 7' },
+    { code: 'sunday', name: 'Chủ nhật' },
+  ];
+
+  const tagStudyDays = await Promise.all(
+    studyDays.map((day) =>
+      prisma.tagStudyDay.create({
+        data: day,
+      }),
+    ),
+  );
+
+  // Seed Tag Study Times
+  const studyTimes = [
+    { code: 'morning', name: 'Sáng (6h-12h)' },
+    { code: 'afternoon', name: 'Chiều (12h-18h)' },
+    { code: 'evening', name: 'Tối (18h-22h)' },
+    { code: 'night', name: 'Đêm (22h-6h)' },
+  ];
+
+  const tagStudyTimes = await Promise.all(
+    studyTimes.map((time) =>
+      prisma.tagStudyTime.create({
+        data: time,
+      }),
+    ),
+  );
+
+  console.log('✅ Đã seed xong các tag tables!');
+
+  return {
+    studentRole,
+    adminRole,
+    tagSubjects,
+    tagLevels,
+    tagGenders,
+    tagStudyStyles,
+    tagLearningGoals,
+    tagStudyDays,
+    tagStudyTimes,
+  };
+}
+
+type TagsData = {
+  studentRole: { rolesId: string };
+  adminRole: { rolesId: string };
+  tagSubjects: Array<{ tagSubjectId: string; code: string; name: string }>;
+  tagLevels: Array<{ tagLevelId: string; code: string; name: string }>;
+  tagGenders: Array<{ tagGenderId: string; code: string; name: string }>;
+  tagStudyStyles: Array<{ tagStudyStyleId: string; code: string; name: string }>;
+  tagLearningGoals: Array<{ tagLearningGoalId: string; code: string; name: string }>;
+  tagStudyDays: Array<{ tagStudyDayId: string; code: string; name: string }>;
+  tagStudyTimes: Array<{ tagStudyTimeId: string; code: string; name: string }>;
+};
+
+async function seedUsers(tags: TagsData, count: number = 150) {
+  console.log(`👥 Đang seed ${count} users...`);
+
+  const firstNames = [
+    'An', 'Bình', 'Cường', 'Dũng', 'Em', 'Giang', 'Hạnh', 'Hùng', 'Khang', 'Lan',
+    'Linh', 'Mai', 'Nam', 'Nga', 'Phong', 'Quang', 'Sơn', 'Thảo', 'Tuấn', 'Uyên',
+    'Vân', 'Vy', 'Xuân', 'Yến', 'Anh', 'Bảo', 'Chi', 'Đức', 'Hoa', 'Kiên',
+  ];
+
+  const lastNames = [
+    'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng',
+    'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Đinh', 'Đào', 'Tô', 'Lương',
+  ];
+
+  const schools = [
+    'THPT Nguyễn Gia Thiều', 'THPT Chu Văn An', 'THPT Phan Đình Phùng',
+    'THPT Lê Quý Đôn', 'THPT Trần Phú', 'THPT Kim Liên',
+    'THPT Amsterdam', 'THPT Nhân Chính', 'THPT Chuyên KHTN',
+    'THPT Nguyễn Du', 'THPT Lê Hồng Phong', 'THPT Trần Đại Nghĩa',
+  ];
+
+  const bios = [
+    'Mình thích học nhóm và chia sẻ kiến thức!',
+    'Tìm bạn học cùng để cùng tiến bộ 💪',
+    'Yêu thích toán học và muốn tìm bạn học chung',
+    'Học để hiểu, không chỉ để thi!',
+    'Tìm study buddy để cùng nhau phát triển',
+    'Thích học qua thảo luận và trao đổi',
+    'Muốn tìm bạn cùng mục tiêu học tập',
+    'Học tập là niềm vui khi có bạn đồng hành',
+  ];
+
+  const users = [];
+
+  for (let i = 0; i < count; i++) {
+    const firstName = randomItem(firstNames);
+    const lastName = randomItem(lastNames);
+    const fullName = `${lastName} ${firstName}`;
+    const email = `user${i + 1}@studybuddymatch.com`;
+    const usernameCode = `user${i + 1}`;
+    const password = hashPassword('password123'); // Tất cả users có cùng password: password123
+
+    // Random birthday (18-25 years old)
+    const maxDate = new Date();
+    maxDate.setFullYear(maxDate.getFullYear() - 18);
+    const minDate = new Date();
+    minDate.setFullYear(minDate.getFullYear() - 25);
+    const birthday = randomDate(minDate, maxDate);
+
+    // Random gender
+    const gender = randomItem(['Nam', 'Nữ', 'Khác']);
+    const tagGender = tags.tagGenders.find((g) => {
+      if (gender === 'Nam') return g.code === 'male';
+      if (gender === 'Nữ') return g.code === 'female';
+      return g.code === 'other';
+    });
+
+    if (!tagGender) {
+      throw new Error('Tag gender not found');
+    }
+
+    // Random selections
+    const tagLevel = randomItem(tags.tagLevels);
+    const tagSubject = randomItem(tags.tagSubjects);
+    const tagLearningGoal = randomItem(tags.tagLearningGoals);
+    const tagStudyStyle = randomItem(tags.tagStudyStyles);
+    const tagStudyDay = randomItem(tags.tagStudyDays);
+    const tagStudyTime = randomItem(tags.tagStudyTimes);
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password,
+        active: true,
+        rolesId: tags.studentRole.rolesId,
+        emailVerifiedAt: new Date(),
+        profile: {
+          create: {
+            usernameCode,
+            username: fullName,
+            gender,
+            birthday,
+            bio: randomItem(bios),
+            school: Math.random() > 0.3 ? randomItem(schools) : null,
+            achievement: Math.random() > 0.5 ? 'Đạt giải trong các kỳ thi học sinh giỏi' : null,
+            tagLevelId: tagLevel.tagLevelId,
+            tagSubjectId: tagSubject.tagSubjectId,
+            tagLearningGoalId: tagLearningGoal.tagLearningGoalId,
+            tagStudyStyleId: tagStudyStyle.tagStudyStyleId,
+            tagStudyDayId: tagStudyDay.tagStudyDayId,
+            tagStudyTimeId: tagStudyTime.tagStudyTimeId,
+            tagGenderId: tagGender.tagGenderId,
+          },
+        },
+      },
+    });
+
+    users.push(user);
+
+    if ((i + 1) % 50 === 0) {
+      console.log(`  ✅ Đã tạo ${i + 1}/${count} users...`);
+    }
+  }
+
+  console.log(`✅ Đã seed xong ${count} users với profiles!`);
+  return users;
+}
+
+async function seedSwipes(users: Array<{ usersId: string }>) {
+  console.log('💫 Đang seed swipe data để test matching...');
+
+  const swipeCount = Math.min(500, users.length * 3); // Tối đa 500 swipes
+  let created = 0;
+
+  for (let i = 0; i < swipeCount; i++) {
+    const swiper = randomItem(users);
+    let target = randomItem(users);
+
+    // Đảm bảo swiper và target khác nhau
+    while (target.usersId === swiper.usersId) {
+      target = randomItem(users);
+    }
+
+    // Random like (70% chance to like)
+    const like = Math.random() > 0.3;
+
+    try {
+      await prisma.swipeQuet.create({
+        data: {
+          swiperId: swiper.usersId,
+          targetId: target.usersId,
+          like,
+        },
+      });
+      created++;
+    } catch (error) {
+      // Ignore duplicate swipes
+    }
+  }
+
+  console.log(`✅ Đã seed ${created} swipes!`);
+}
+
+async function initSeeds() {
+  console.log('🚀 Bắt đầu seed database...\n');
+
+  // Option: Comment dòng này nếu không muốn xóa dữ liệu cũ
   await clearData();
 
-  // await prisma.user.createMany({
-  //   data: [{
-  //     userId: 'root',
-  //     name: 'root',
-  //     status: 'ACTIVE',
-  //     phone: '0964990458',
-  //     password: "root123@@",
-  //     role: "OWNER"
-  //   }]
-  // })
-  // await prisma.categories.createMany({
-  //   data: [
-  //     {
-  //       name: 'Danh mục Random acc',
-  //       notes: ''
-  //     },
-  //     {
-  //       name: 'Danh mục mở thẻ tuỳ chọn',
-  //       notes: ''
-  //     },
-  //     {
-  //       name: 'Danh mục acc Bp trắng',
-  //       notes: ''
-  //     },
-  //     {
-  //       name: 'Danh mục Acc chứa FC',
-  //       notes: ''
-  //     },
-  //     {
-  //       name: 'Danh mục Acc Đội Hình',
-  //       notes: ''
-  //     }
-  //   ]
-  // })
+  // Seed tags trước
+  const tags = await seedTags();
+
+  // Seed users (150 users mặc định, có thể thay đổi)
+  const users = await seedUsers(tags, 150);
+
+  // Seed một số swipes để test matching
+  await seedSwipes(users);
+
+  console.log('\n🎉 Hoàn thành seed database!');
+  console.log(`📊 Tổng kết:`);
+  console.log(`   - Users: ${users.length}`);
+  console.log(`   - Tất cả users có password: password123`);
+  console.log(`   - Email format: user1@studybuddymatch.com, user2@studybuddymatch.com, ...`);
 }
 
 initSeeds()
   .catch((e) => {
-    console.error(e);
+    console.error('❌ Lỗi khi seed:', e);
     process.exit(1);
   })
   .finally(async () => {
-    // close Prisma Client at the end
     await prisma.$disconnect();
   });
