@@ -28,11 +28,11 @@ async function bootstrap() {
 
   // 4. [V1] Global Exception Filters (Xử lý lỗi tập trung)
   // Nếu bạn chưa có các file filter này thì hãy comment tạm lại để tránh lỗi run
-  app.useGlobalFilters(
-    new PrismaExceptionFilter(), // Ưu tiên 1: Lỗi Database
-    new HttpExceptionFilter(),   // Ưu tiên 2: Lỗi HTTP
-    new AllExceptionsFilter(),   // Ưu tiên 3: Lỗi còn lại
-  );
+///  app.useGlobalFilters(
+///    new PrismaExceptionFilter(), // Ưu tiên 1: Lỗi Database
+///    new HttpExceptionFilter(),   // Ưu tiên 2: Lỗi HTTP
+///    new AllExceptionsFilter(),   // Ưu tiên 3: Lỗi còn lại
+///  );
 
   // 5. [V1] Cấu hình Swagger chi tiết
   const config = new DocumentBuilder()
