@@ -397,7 +397,7 @@ model Comment {
 
 model ConnectionRequest {
   requestId  String    @id @default(uuid()) @map("request_id") @db.Uuid
-  postId     String    @map("post_id") @db.Uuid
+  postId     String?    @map("post_id") @db.Uuid
   fromUserId String    @map("from_user_id") @db.Uuid
   toUserId   String    @map("to_user_id") @db.Uuid
   message    String?   @db.Text
@@ -405,9 +405,9 @@ model ConnectionRequest {
   acceptedAt DateTime? @map("accepted_at") @db.Timestamp
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp
 
-  post     CommunityPost @relation(fields: [postId], references: [postId])
-  fromUser User          @relation("RequestFrom", fields: [fromUserId], references: [usersId])
-  toUser   User          @relation("RequestTo", fields: [toUserId], references: [usersId])
+  post     CommunityPost? @relation(fields: [postId], references: [postId])
+  fromUser User           @relation("RequestFrom", fields: [fromUserId], references: [usersId])
+  toUser   User           @relation("RequestTo", fields: [toUserId], references: [usersId])
 
   matches       Match[]
   notifications Notification[]
