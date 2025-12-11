@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -8,7 +9,14 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) { }
 
   create(createUserDto: CreateUserDto) {
-    return this.prisma.user.create({ data: createUserDto });
+    const data: Prisma.UserUncheckedCreateInput = {
+      email: createUserDto.email,
+      password: createUserDto.password,
+      rolesId: createUserDto.roleId,
+      active: true,
+    };
+
+    return this.prisma.user.create({ data });
   }
 
   findAll() {
@@ -26,14 +34,20 @@ export class UsersService {
   }
 
   findOne(id: string) {
-    return this.prisma.user.findUnique({ where: { id } });
+    return this.prisma.user.findUnique({ where: { usersId: id } });
   }
 
   update(id: string, updateUserDto: UpdateUserDto) {
-    return this.prisma.user.update({ data: updateUserDto, where: { id } });
+    const data: Prisma.UserUncheckedUpdateInput = {};
+
+    if (updateUserDto.email !== undefined) data.email = updateUserDto.email;
+    if (updateUserDto.password !== undefined) data.password = updateUserDto.password;
+    if (updateUserDto.roleId !== undefined) data.rolesId = updateUserDto.roleId;
+
+    return this.prisma.user.update({ data, where: { usersId: id } });
   }
 
   remove(id: string) {
-    return this.prisma.user.delete({ where: { id } });
+    return this.prisma.user.delete({ where: { usersId: id } });
   }
 }

@@ -80,6 +80,14 @@ export class MatchesService {
       },
     });
 
+    // Tạo notification cho cả hai user khi match thành công
+    await this.createMatchNotifications({
+      matchId: match.matchId,
+      requestId: connectionRequest.requestId,
+      user1Id: user1,
+      user2Id: user2,
+    });
+
     return match;
   }
 
@@ -105,6 +113,43 @@ export class MatchesService {
     });
 
     return connectionRequest;
+  }
+
+  /**
+   * Tạo notification cho 2 user khi match
+   */
+  private async createMatchNotifications(params: {
+    matchId: string;
+    requestId: string;
+    user1Id: string;
+    user2Id: string;
+  }) {
+    const { matchId, requestId, user1Id, user2Id } = params;
+
+    // Không để việc tạo notification chặn luồng match chính
+    try {
+      await this.prisma.notification.createMany({
+        data: [
+          {
+            userId: user1Id,
+            notice: 'Bạn đã match!',
+            type: 'MATCH',
+            matchId,
+            requestId,
+          },
+          {
+            userId: user2Id,
+            notice: 'Bạn đã match!',
+            type: 'MATCH',
+            matchId,
+            requestId,
+          },
+        ],
+      });
+    } catch (error) {
+      // Nuốt lỗi để không làm fail transaction chính; có thể log nếu cần
+      // console.error('Failed to create match notifications', error);
+    }
   }
 
   /**
