@@ -1,27 +1,23 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Home, FileQuestion, BookOpen, Users, MessageSquare, Video, UserCircle, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/context/AuthContext" // <--- Dùng Auth thật
 
 export default function NavBar() {
   const pathname = usePathname()
-  const router = useRouter()
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const { user, logout } = useAuth() // <--- Lấy user thật
 
-  useEffect(() => {
-    const loggedIn = localStorage.getItem("isLoggedIn") === "true"
-    setIsLoggedIn(loggedIn)
-  }, [pathname])
-
+  // Ẩn NavBar ở các trang auth
   if (pathname === "/login" || pathname === "/signup" || pathname === "/profile-setup" || pathname === "/onboarding") {
     return null
   }
 
-  if (!isLoggedIn) {
+  // --- LOGIC: CHƯA ĐĂNG NHẬP ---
+  if (!user) {
     return (
       <nav className="sticky top-0 z-50 border-b border-border bg-card">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
@@ -33,6 +29,9 @@ export default function NavBar() {
             <Link href="/#how-it-works" className="text-sm font-medium text-muted-foreground hover:text-foreground">
               How It Works
             </Link>
+            <Link href="/login">
+               <Button variant="ghost" className="mr-2">Sign In</Button>
+            </Link>
             <Link href="/signup">
               <Button className="bg-primary text-primary-foreground hover:bg-primary/90">Sign Up</Button>
             </Link>
@@ -42,6 +41,7 @@ export default function NavBar() {
     )
   }
 
+  // --- LOGIC: ĐÃ ĐĂNG NHẬP  ---
   const navItems = [
     { href: "/home", label: "Home", icon: Home },
     { href: "/matching", label: "Matching", icon: Users },
@@ -50,13 +50,6 @@ export default function NavBar() {
     { href: "/quiz", label: "Quiz", icon: FileQuestion },
     { href: "/resource", label: "Resource", icon: BookOpen },
   ]
-
-  const handleLogout = () => {
-    localStorage.removeItem("isLoggedIn")
-    localStorage.removeItem("profileData")
-    router.push("/")
-    setIsLoggedIn(false)
-  }
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-card">
@@ -92,11 +85,12 @@ export default function NavBar() {
           <Link href="/profile">
             <button className="flex items-center gap-2 rounded-md bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
               <UserCircle className="h-4 w-4" />
-              <span className="hidden sm:inline">Profile</span>
+              {/* Hiện tên thật từ Backend */}
+              <span className="hidden sm:inline">{user.name || user.email}</span>
             </button>
           </Link>
           <button
-            onClick={handleLogout}
+            onClick={logout} // Gọi hàm logout thật
             className="flex items-center gap-2 rounded-md bg-red-500/10 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-500/20 transition-colors"
           >
             <LogOut className="h-4 w-4" />
