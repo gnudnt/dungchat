@@ -463,18 +463,18 @@ model Comment {
 }
 
 model ConnectionRequest {
-  id         String           @id @default(uuid()) @map("request_id") @db.Uuid
-  postId     String           @map("post_id") @db.Uuid
-  fromUserId String           @map("from_user_id") @db.Uuid
-  toUserId   String           @map("to_user_id") @db.Uuid
-  message    String?          @db.Text
-  status     ConnectionStatus @default(PENDING)
-  acceptedAt DateTime?        @map("accepted_at") @db.Timestamp
-  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamp
+  requestId  String    @id @default(uuid()) @map("request_id") @db.Uuid
+  postId     String?    @map("post_id") @db.Uuid
+  fromUserId String    @map("from_user_id") @db.Uuid
+  toUserId   String    @map("to_user_id") @db.Uuid
+  message    String?   @db.Text
+  status     String    @default("pending") @db.VarChar(255)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamp
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp
 
-  post     CommunityPost @relation(fields: [postId], references: [id])
-  fromUser User          @relation("RequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
-  toUser   User          @relation("RequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  post     CommunityPost? @relation(fields: [postId], references: [postId])
+  fromUser User           @relation("RequestFrom", fields: [fromUserId], references: [usersId])
+  toUser   User           @relation("RequestTo", fields: [toUserId], references: [usersId])
 
   matches       Match[]
   notifications Notification[]

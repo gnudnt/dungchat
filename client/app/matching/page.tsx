@@ -3,7 +3,7 @@
 import type React from "react"
 import { GraduationCap, Target, Trophy, BookOpen, X, Heart, Sparkles, MapPin, Calendar, Clock, Flag } from "lucide-react" // Import new icons
 
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -23,11 +23,12 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
+import { getSwipeTargets, createSwipe } from "@/lib/swipes"
 
 // Mock data for demonstration
 const mockProfiles = [
   {
-    id: 1,
+    id: "mock-1",
     name: "Nguyễn Minh Đức",
     avatar: "/diverse-student-portraits.png",
     school: "Hanoi Amsterdam High School",
@@ -41,7 +42,7 @@ const mockProfiles = [
     gender: "Male",
   },
   {
-    id: 2,
+    id: "mock-2",
     name: "Trần Thu Hà",
     avatar: "/diverse-female-student.png",
     school: "Le Hong Phong High School",
@@ -55,7 +56,7 @@ const mockProfiles = [
     gender: "Female",
   },
   {
-    id: 3,
+    id: "mock-3",
     name: "Lê Văn Nam",
     avatar: "/diverse-students-studying.png",
     school: "Chu Van An High School",
@@ -69,7 +70,7 @@ const mockProfiles = [
     gender: "Male",
   },
   {
-    id: 4,
+    id: "mock-4",
     name: "Phạm Lan Anh",
     avatar: "/diverse-female-student.png",
     school: "Hanoi Amsterdam High School",
@@ -83,7 +84,7 @@ const mockProfiles = [
     gender: "Female",
   },
   {
-    id: 5,
+    id: "mock-5",
     name: "Hoàng Minh Tuấn",
     avatar: "/diverse-student-portraits.png",
     school: "Le Hong Phong High School",
@@ -108,13 +109,17 @@ const LEARNING_GOALS = ["Exam", "Daily homework", "Project", "Competition"]
 const GENDERS = ["Male", "Female", "Non-binary"]
 
 export default function MatchingPage() {
+  const TEST_USER_ID = process.env.NEXT_PUBLIC_TEST_USER_ID || "3ae2f893-4106-47c4-af2c-fa854e37f38e"
+  const [profiles, setProfiles] = useState(mockProfiles)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showMatchPopup, setShowMatchPopup] = useState(false)
+  const [matchName, setMatchName] = useState<string | null>(null)
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null)
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
   const [isDragging, setIsDragging] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
-  const [reportModalOpen, setReportModalOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const [filterOpen, setFilterOpen] = useState(false)
   const [filters, setFilters] = useState({
@@ -139,7 +144,7 @@ export default function MatchingPage() {
     filters.genders.length +
     (filters.minCompatibility > 0 ? 1 : 0)
 
-  const filteredProfiles = mockProfiles.filter((profile) => {
+  const filteredProfiles = profiles.filter((profile) => {
     if (filters.schools.length > 0 && !filters.schools.includes(profile.school)) {
       return false
     }
@@ -170,8 +175,54 @@ export default function MatchingPage() {
     return true
   })
 
-  const currentProfile = filteredProfiles[currentIndex % filteredProfiles.length] || mockProfiles[0]
-  const nextProfile = filteredProfiles[(currentIndex + 1) % filteredProfiles.length] || mockProfiles[1]
+  const currentProfile =
+    filteredProfiles.length > 0 ? filteredProfiles[currentIndex % filteredProfiles.length] : undefined
+  const nextProfile =
+    filteredProfiles.length > 1
+      ? filteredProfiles[(currentIndex + 1) % filteredProfiles.length]
+      : filteredProfiles[0] ||
+        (currentProfile
+          ? currentProfile
+          : {
+              ...mockProfiles[0],
+            })
+
+  useEffect(() => {
+    const fetchTargets = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const targets = await getSwipeTargets(TEST_USER_ID, 20)
+        if (targets && targets.length > 0) {
+          const mapped = targets.map((t) => ({
+            id: t.usersId,
+            name: t.profile?.username || t.email || "Study Buddy",
+            avatar: t.profile?.avatarUrl || "/placeholder-user.jpg",
+            school: t.profile?.school || "Unknown School",
+            grade: t.profile?.tagLevel?.name || "Grade",
+            subjects: [t.profile?.tagSubject?.name || "Subject"],
+            schedule: [t.profile?.tagStudyDay?.name || "Flexible"],
+            studyStyle: t.profile?.tagStudyStyle?.name || "Any style",
+            goals: [t.profile?.tagLearningGoal?.name || "Improve"],
+            bio: t.profile?.bio || "Let's study together!",
+            compatibility: 80,
+            gender: t.profile?.tagGender?.name || "N/A",
+          }))
+          setProfiles(mapped)
+          setCurrentIndex(0)
+        } else {
+          setProfiles(mockProfiles)
+        }
+      } catch (err: any) {
+        setError("Không lấy được danh sách users, dùng dữ liệu mẫu.")
+        setProfiles(mockProfiles)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchTargets()
+  }, [TEST_USER_ID])
 
   const toggleFilter = (filterType: keyof typeof filters, value: string) => {
     const currentFilter = filters[filterType]
@@ -204,18 +255,34 @@ export default function MatchingPage() {
     })
   }
 
-  const handleSwipe = (direction: "left" | "right") => {
-    if (direction === "right") {
-      setShowMatchPopup(true)
-    } else {
-      setCurrentIndex((prev) => (prev + 1) % filteredProfiles.length)
-    }
+  const handleSwipe = async (direction: "left" | "right") => {
+    if (!currentProfile) return
+
+    const like = direction === "right"
+    const targetId = currentProfile.id
+
+    // Optimistic remove current profile
+    setProfiles((prev) => prev.filter((p) => p.id !== targetId))
+    setCurrentIndex(0)
     setDragOffset({ x: 0, y: 0 })
+
+    if (!like) return
+
+    try {
+      const result = await createSwipe(TEST_USER_ID, targetId, true)
+      if (result?.isMatch) {
+        setMatchName(currentProfile.name)
+        setShowMatchPopup(true)
+      }
+    } catch (err) {
+      // Rollback if failed
+      setProfiles((prev) => [currentProfile, ...prev])
+      setError("Swipe thất bại, vui lòng thử lại.")
+    }
   }
 
   const handleClosePopup = () => {
     setShowMatchPopup(false)
-    setCurrentIndex((prev) => (prev + 1) % filteredProfiles.length)
   }
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -257,6 +324,23 @@ export default function MatchingPage() {
   const rotate = dragOffset.x * 0.05
   const opacityRight = Math.min(Math.max(dragOffset.x / 100, 0), 1)
   const opacityLeft = Math.min(Math.max(-dragOffset.x / 100, 0), 1)
+
+  if (loading && filteredProfiles.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-muted-foreground">Loading swipe cards...</div>
+      </div>
+    )
+  }
+
+  if (!currentProfile) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <div className="text-lg font-semibold">Không còn user để swipe</div>
+        <Button onClick={() => window.location.reload()}>Tải lại</Button>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-50">
@@ -778,7 +862,9 @@ export default function MatchingPage() {
             </div>
             <h2 className="mb-2 text-3xl font-bold text-card-foreground italic">{"It's a Match!"}</h2>
             <p className="mb-8 text-lg text-muted-foreground">
-              You and <span className="font-semibold text-primary">{currentProfile.name}</span> can now study together!
+              You and{" "}
+              <span className="font-semibold text-primary">{matchName || currentProfile.name || "your buddy"}</span> can
+              now study together!
             </p>
             <div className="flex flex-col gap-3">
               <Link href="/chat" className="w-full">
