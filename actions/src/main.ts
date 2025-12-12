@@ -1,11 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { json, urlencoded } from 'express';
-
-// Import các bộ lọc lỗi (Exception Filters) từ bản V1
+import { ValidationPipe } from '@nestjs/common';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -13,56 +9,44 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // 1. [V2] Tăng giới hạn payload để upload ảnh Base64 (50MB)
-  app.use(json({ limit: '50mb' }));
-  app.use(urlencoded({ extended: true, limit: '50mb' }));
-
-  // 2. [V1+V2] Cấu hình CORS
   app.enableCors();
 
-  // 3. [V1+V2] Validation Pipe (Kiểm tra dữ liệu đầu vào)
+  // Enable global validation
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
-    transform: true, // Tự động chuyển đổi kiểu dữ liệu (V1 có, V2 thiếu -> Nên thêm)
+    forbidNonWhitelisted: true,
+    transform: true,
   }));
 
-  // 4. [V1] Global Exception Filters (Xử lý lỗi tập trung)
-  // Nếu bạn chưa có các file filter này thì hãy comment tạm lại để tránh lỗi run
-///  app.useGlobalFilters(
-///    new PrismaExceptionFilter(), // Ưu tiên 1: Lỗi Database
-///    new HttpExceptionFilter(),   // Ưu tiên 2: Lỗi HTTP
-///    new AllExceptionsFilter(),   // Ưu tiên 3: Lỗi còn lại
-///  );
+  // Global exception filters
+  app.useGlobalFilters(
+    new PrismaExceptionFilter(), // 1. Bắt lỗi Prisma (Database) trước tiên
+    new HttpExceptionFilter(),   // 2. Bắt lỗi HTTP (400, 401, 403...)
+    new AllExceptionsFilter(),   // 3. Bắt tất cả lỗi còn lại (Lỗi hệ thống/Code crash)
+  );
 
-  // 5. [V1] Cấu hình Swagger chi tiết
+  // Use DocumentBuilder to create a new Swagger document configuration
   const config = new DocumentBuilder()
-    .setTitle('Study Buddy Match API')
+    .setTitle('Staff APIs')
     .setDescription(
       `
-      API Documentation for Study Buddy Match application.
-      - Authentication: Bearer token (JWT)
-      - Image Upload: Base64 string (Max 50MB)
-      `,
+    - Authentication: Bearer token
+    - Pagination: /endpoint?take=50&page=2
+    - Filter: ?filters={"status":"done","from":"2024-06-09T07:04:02.381Z","to":"2024-06-10T18:33:36.760Z"}
+    `,
     )
-    .setVersion('1.0')
+    .setVersion('0.1')
     .addBearerAuth({
       name: 'authorization',
       in: 'header',
-      description: 'JWT Token (Bearer ...)',
+      description: 'Authentication token',
       type: 'apiKey',
     })
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document); // Đường dẫn docs: /docs
 
-  // 6. [V2] Cấu hình Port
-  const configService = app.get(ConfigService);
-  const port = configService.get<number>('PORT') || 3000; // Ưu tiên lấy từ .env
-
-  await app.listen(port);
-  
-  console.log(`Application is running on: http://localhost:${port}`);
-  console.log(`Swagger Docs is available at: http://localhost:${port}/docs`);
+  SwaggerModule.setup('docs', app, document);
+  await app.listen(8888);
 }
 bootstrap();
