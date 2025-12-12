@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, RoleName, Gender } from '@prisma/client';
 import * as crypto from 'crypto';
 
 // initialize Prisma Client
@@ -50,15 +50,15 @@ async function seedTags() {
   console.log('🌱 Đang seed các tag tables...');
 
   // Seed Roles
-  const studentRole = await prisma.role.create({
+  const userRole = await prisma.role.create({
     data: {
-      rolesname: 'student',
+      name: RoleName.USER,
     },
   });
 
   const adminRole = await prisma.role.create({
     data: {
-      rolesname: 'admin',
+      name: RoleName.ADMIN,
     },
   });
 
@@ -190,7 +190,7 @@ async function seedTags() {
   console.log('✅ Đã seed xong các tag tables!');
 
   return {
-    studentRole,
+    userRole,
     adminRole,
     tagSubjects,
     tagLevels,
@@ -203,15 +203,15 @@ async function seedTags() {
 }
 
 type TagsData = {
-  studentRole: { rolesId: string };
-  adminRole: { rolesId: string };
-  tagSubjects: Array<{ tagSubjectId: string; code: string; name: string }>;
-  tagLevels: Array<{ tagLevelId: string; code: string; name: string }>;
-  tagGenders: Array<{ tagGenderId: string; code: string; name: string }>;
-  tagStudyStyles: Array<{ tagStudyStyleId: string; code: string; name: string }>;
-  tagLearningGoals: Array<{ tagLearningGoalId: string; code: string; name: string }>;
-  tagStudyDays: Array<{ tagStudyDayId: string; code: string; name: string }>;
-  tagStudyTimes: Array<{ tagStudyTimeId: string; code: string; name: string }>;
+  userRole: { id: string };
+  adminRole: { id: string };
+  tagSubjects: Array<{ id: string; code: string; name: string }>;
+  tagLevels: Array<{ id: string; code: string; name: string }>;
+  tagGenders: Array<{ id: string; code: string; name: string }>;
+  tagStudyStyles: Array<{ id: string; code: string; name: string }>;
+  tagLearningGoals: Array<{ id: string; code: string; name: string }>;
+  tagStudyDays: Array<{ id: string; code: string; name: string }>;
+  tagStudyTimes: Array<{ id: string; code: string; name: string }>;
 };
 
 async function seedUsers(tags: TagsData, count: number = 150) {
@@ -264,10 +264,11 @@ async function seedUsers(tags: TagsData, count: number = 150) {
     const birthday = randomDate(minDate, maxDate);
 
     // Random gender
-    const gender = randomItem(['Nam', 'Nữ', 'Khác']);
+    const genderText = randomItem(['Nam', 'Nữ', 'Khác']);
+    const gender: Gender = genderText === 'Nam' ? Gender.MALE : genderText === 'Nữ' ? Gender.FEMALE : Gender.OTHER;
     const tagGender = tags.tagGenders.find((g) => {
-      if (gender === 'Nam') return g.code === 'male';
-      if (gender === 'Nữ') return g.code === 'female';
+      if (genderText === 'Nam') return g.code === 'male';
+      if (genderText === 'Nữ') return g.code === 'female';
       return g.code === 'other';
     });
 
@@ -287,8 +288,8 @@ async function seedUsers(tags: TagsData, count: number = 150) {
       data: {
         email,
         password,
-        active: true,
-        rolesId: tags.studentRole.rolesId,
+        isActive: true,
+        roleId: tags.userRole.id,
         emailVerifiedAt: new Date(),
         profile: {
           create: {
@@ -299,13 +300,13 @@ async function seedUsers(tags: TagsData, count: number = 150) {
             bio: randomItem(bios),
             school: Math.random() > 0.3 ? randomItem(schools) : null,
             achievement: Math.random() > 0.5 ? 'Đạt giải trong các kỳ thi học sinh giỏi' : null,
-            tagLevelId: tagLevel.tagLevelId,
-            tagSubjectId: tagSubject.tagSubjectId,
-            tagLearningGoalId: tagLearningGoal.tagLearningGoalId,
-            tagStudyStyleId: tagStudyStyle.tagStudyStyleId,
-            tagStudyDayId: tagStudyDay.tagStudyDayId,
-            tagStudyTimeId: tagStudyTime.tagStudyTimeId,
-            tagGenderId: tagGender.tagGenderId,
+            tagLevelId: tagLevel.id,
+            tagSubjectId: tagSubject.id,
+            tagLearningGoalId: tagLearningGoal.id,
+            tagStudyStyleId: tagStudyStyle.id,
+            tagStudyDayId: tagStudyDay.id,
+            tagStudyTimeId: tagStudyTime.id,
+            tagGenderId: tagGender.id,
           },
         },
       },
@@ -322,7 +323,7 @@ async function seedUsers(tags: TagsData, count: number = 150) {
   return users;
 }
 
-async function seedSwipes(users: Array<{ usersId: string }>) {
+async function seedSwipes(users: Array<{ id: string }>) {
   console.log('💫 Đang seed swipe data để test matching...');
 
   const swipeCount = Math.min(500, users.length * 3); // Tối đa 500 swipes
@@ -333,19 +334,19 @@ async function seedSwipes(users: Array<{ usersId: string }>) {
     let target = randomItem(users);
 
     // Đảm bảo swiper và target khác nhau
-    while (target.usersId === swiper.usersId) {
+    while (target.id === swiper.id) {
       target = randomItem(users);
     }
 
     // Random like (70% chance to like)
-    const like = Math.random() > 0.3;
+    const isLike = Math.random() > 0.3;
 
     try {
-      await prisma.swipeQuet.create({
+      await prisma.swipe.create({
         data: {
-          swiperId: swiper.usersId,
-          targetId: target.usersId,
-          like,
+          swiperId: swiper.id,
+          targetId: target.id,
+          isLike,
         },
       });
       created++;

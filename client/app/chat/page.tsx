@@ -1,13 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import { Search, Send, Video, Phone, MoreVertical, ArrowLeft } from "lucide-react"
+import { Search, Send, Video, Phone, MoreVertical, ArrowLeft, Flag } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { ReportModal, ReportTargetType } from "@/components/report-modal"
 
 export default function ChatPage() {
   const router = useRouter()
   const [selectedChat, setSelectedChat] = useState<number | null>(1)
   const [message, setMessage] = useState("")
+  const [reportModalOpen, setReportModalOpen] = useState(false)
+  const [reportTargetId, setReportTargetId] = useState<string>("")
+  const [reportContent, setReportContent] = useState<string>("")
 
   const chats = [
     {
@@ -131,8 +135,16 @@ export default function ChatPage() {
               >
                 <Video className="h-5 w-5" />
               </button>
-              <button className="h-10 w-10 rounded-full hover:bg-secondary flex items-center justify-center text-muted-foreground transition-colors">
-                <MoreVertical className="h-5 w-5" />
+              <button
+                onClick={() => {
+                  setReportTargetId(`user-${selectedChat}`)
+                  setReportContent("")
+                  setReportModalOpen(true)
+                }}
+                className="h-10 w-10 rounded-full hover:bg-secondary flex items-center justify-center text-muted-foreground transition-colors"
+                title="Report User"
+              >
+                <Flag className="h-5 w-5" />
               </button>
             </div>
           </div>
@@ -148,7 +160,7 @@ export default function ChatPage() {
                         NMĐ
                       </div>
                     )}
-                    <div>
+                    <div className="group relative">
                       <div
                         className={`rounded-2xl px-4 py-2 ${
                           msg.sender === "me"
@@ -163,6 +175,19 @@ export default function ChatPage() {
                       >
                         {msg.time}
                       </p>
+                      {msg.sender === "them" && (
+                        <button
+                          onClick={() => {
+                            setReportTargetId(`message-${msg.id}`)
+                            setReportContent(msg.text)
+                            setReportModalOpen(true)
+                          }}
+                          className="absolute -right-8 top-0 opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-destructive/10 rounded text-muted-foreground hover:text-destructive"
+                          title="Report Message"
+                        >
+                          <Flag className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -203,6 +228,18 @@ export default function ChatPage() {
           <p className="text-muted-foreground">Choose a chat from the list to start messaging</p>
         </div>
       )}
+
+      {/* Report Modal */}
+      <ReportModal
+        open={reportModalOpen}
+        onOpenChange={setReportModalOpen}
+        targetType={reportContent ? ReportTargetType.MESSAGE : ReportTargetType.USER}
+        targetId={reportTargetId}
+        targetContent={reportContent}
+        onReportSubmitted={() => {
+          console.log("Report submitted successfully")
+        }}
+      />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { GraduationCap, Target, Trophy, BookOpen, X, Heart, Sparkles, MapPin, Calendar, Clock } from "lucide-react" // Import new icons
+import { GraduationCap, Target, Trophy, BookOpen, X, Heart, Sparkles, MapPin, Calendar, Clock, Flag } from "lucide-react" // Import new icons
 
 import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import Image from "next/image"
 import { cn } from "@/lib/utils"
+import { ReportModal, ReportTargetType } from "@/components/report-modal"
 import {
   Dialog,
   DialogContent,
@@ -831,6 +832,18 @@ export default function MatchingPage() {
             >
               <Heart className="h-8 w-8 fill-current" />
             </Button>
+
+            <Button
+              size="lg"
+              variant="outline"
+              className="h-12 w-12 rounded-full border-2 border-gray-400 bg-background text-gray-500 hover:bg-gray-50 hover:text-gray-600 shadow-md transition-transform hover:scale-110"
+              onClick={() => {
+                setReportModalOpen(true)
+              }}
+              title="Report User"
+            >
+              <Flag className="h-5 w-5" />
+            </Button>
           </div>
         </div>
       </div>
@@ -870,6 +883,17 @@ export default function MatchingPage() {
           </Card>
         </div>
       )}
+
+      {/* Report Modal */}
+      <ReportModal
+        open={reportModalOpen}
+        onOpenChange={setReportModalOpen}
+        targetType={ReportTargetType.USER}
+        targetId={`user-${currentProfile.id}`}
+        onReportSubmitted={() => {
+          console.log("User reported successfully")
+        }}
+      />
     </div>
   )
 }

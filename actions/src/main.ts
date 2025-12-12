@@ -2,8 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
-
-
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -13,20 +11,21 @@ async function bootstrap() {
 
   app.enableCors();
 
-
+  // Enable global validation
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
+    forbidNonWhitelisted: true,
     transform: true,
   }));
 
- 
+  // Global exception filters
   app.useGlobalFilters(
     new PrismaExceptionFilter(), // 1. Bắt lỗi Prisma (Database) trước tiên
     new HttpExceptionFilter(),   // 2. Bắt lỗi HTTP (400, 401, 403...)
     new AllExceptionsFilter(),   // 3. Bắt tất cả lỗi còn lại (Lỗi hệ thống/Code crash)
   );
 
-  
+  // Use DocumentBuilder to create a new Swagger document configuration
   const config = new DocumentBuilder()
     .setTitle('Staff APIs')
     .setDescription(

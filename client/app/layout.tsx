@@ -1,9 +1,9 @@
-import type React from "react"
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import NavBar from "@/components/nav-bar"
+import { AuthProvider } from "@/context/AuthContext" // <---Import AuthProvider
 
 const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
@@ -40,9 +40,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`font-sans antialiased`}>
-        <NavBar />
-        <main className="container mx-auto px-4 py-8">{children}</main>
-        <Analytics />
+        {/* Bọc AuthProvider ở đây để toàn bộ app dùng được context */}
+        <AuthProvider>
+          <NavBar />
+          <main className="container mx-auto px-4 py-8">{children}</main>
+          <Analytics />
+        </AuthProvider>
       </body>
     </html>
   )
