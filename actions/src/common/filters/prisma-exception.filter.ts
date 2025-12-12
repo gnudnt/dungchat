@@ -5,11 +5,16 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { Prisma } from '@prisma/client';
+// 1. Giữ lại import Prisma namespace
+import { Prisma } from '@prisma/client'; 
+// 2. Thêm import trực tiếp lớp lỗi từ submodule của Prisma
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
-@Catch(Prisma.PrismaClientKnownRequestError)
+// 3. Sử dụng trực tiếp lớp lỗi trong decorator @Catch
+@Catch(PrismaClientKnownRequestError)
 export class PrismaExceptionFilter implements ExceptionFilter {
-  catch(exception: Prisma.PrismaClientKnownRequestError, host: ArgumentsHost) {
+  // 4. Sử dụng kiểu đã import trực tiếp cho tham số exception
+  catch(exception: PrismaClientKnownRequestError, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const request = ctx.getRequest<Request>();
     const response = ctx.getResponse<Response>();

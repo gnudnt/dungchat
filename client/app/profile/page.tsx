@@ -6,39 +6,59 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { GraduationCap, MapPin, Award, Edit, Settings, LogOut, User } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { userService } from "@/lib/user" // <--- Import API
+import { useAuth } from "@/context/AuthContext" // <--- Import Auth
 
 export default function ProfilePage() {
+  const { logout } = useAuth() // <--- Lấy hàm logout thật
+  const [loading, setLoading] = useState(true)
+
   const [user, setUser] = useState({
-    name: "John Doe",
-    email: "student@example.com",
-    school: "USTH",
-    age: "17",
-    gender: "Male",
-    achievement: "Dean's List 2024",
+    name: "User",
+    email: "",
+    school: "",
+    age: "",
+    gender: "",
+    achievement: "",
     bio: "",
-    matchCount: 12,
-    studyHours: 48,
+    matchCount: 0,
+    studyHours: 0,
     avatar: "",
   })
 
+  // --- LOGIC LẤY DỮ LIỆU TỪ BACKEND ---
   useEffect(() => {
-    const profileData = localStorage.getItem("profileData")
-    if (profileData) {
-      const data = JSON.parse(profileData)
-      setUser({
-        name: data.name || "John Doe",
-        email: "student@example.com",
-        school: data.school || "USTH",
-        age: data.age || "17",
-        gender: data.gender || "Male",
-        achievement: data.achievement || "Dean's List 2024",
-        bio: data.bio || "",
-        matchCount: 12,
-        studyHours: 48,
-        avatar: data.avatar || "",
-      })
+    const fetchProfile = async () => {
+      try {
+        // Gọi API lấy thông tin mới nhất
+        const data = await userService.getProfile()
+        
+        setUser({
+          name: data.fullName || data.email?.split('@')[0] || "User",
+          email: data.email || "",
+          school: data.school || "Not specified",
+          age: data.age ? data.age.toString() : "",
+          gender: data.gender || "Not specified",
+          achievement: data.recentAchievement || "No achievements yet",
+          bio: data.bio || "No bio available.",
+          matchCount: 12, // Dữ liệu này chưa có API, để mặc định hoặc random
+          studyHours: 48, // Dữ liệu này chưa có API, để mặc định
+          avatar: data.avatar || "",
+        })
+      } catch (error) {
+        console.error("Failed to load profile:", error)
+      } finally {
+        setLoading(false)
+      }
     }
+
+    fetchProfile()
   }, [])
+  // ------------------------------------
+
+  if (loading) {
+    return <div className="flex h-screen items-center justify-center">Loading...</div>
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -48,13 +68,10 @@ export default function ProfilePage() {
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
             <Avatar className="h-24 w-24">
               {user.avatar ? (
-                <img src={user.avatar || "/placeholder.svg"} alt="Avatar" className="h-full w-full object-cover" />
+                <img src={user.avatar} alt="Avatar" className="h-full w-full object-cover" />
               ) : (
                 <AvatarFallback className="bg-primary text-primary-foreground text-2xl font-bold">
-                  {user.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
+                  {user.name.charAt(0).toUpperCase()}
                 </AvatarFallback>
               )}
             </Avatar>
@@ -66,29 +83,36 @@ export default function ProfilePage() {
                   <MapPin className="h-4 w-4" />
                   <span>{user.school}</span>
                 </div>
-                <div className="flex items-center gap-1">
-                  <GraduationCap className="h-4 w-4" />
-                  <span>{user.age} years old</span>
-                </div>
+                {user.age && (
+                  <div className="flex items-center gap-1">
+                    <GraduationCap className="h-4 w-4" />
+                    <span>{user.age} years old</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1">
                   <User className="h-4 w-4" />
-                  <span>{user.gender}</span>
+                  <span className="capitalize">{user.gender}</span>
                 </div>
               </div>
 
               {user.bio && <p className="text-sm text-muted-foreground mt-2 mb-4 max-w-2xl">{user.bio}</p>}
 
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 mt-4">
+                {/* Link Edit Profile */}
                 <Link href="/profile-setup">
                   <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
                     <Edit className="mr-2 h-4 w-4" />
                     Edit Profile
                   </Button>
                 </Link>
-                <Button variant="outline" className="border-border bg-transparent">
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
-                </Button>
+                
+                {/* Link Settings */}
+                <Link href="/settings">
+                  <Button variant="outline" className="border-border bg-transparent">
+                    <Settings className="mr-2 h-4 w-4" />
+                    Settings
+                  </Button>
+                </Link>
               </div>
             </div>
 
@@ -125,11 +149,7 @@ export default function ProfilePage() {
           <Button
             variant="ghost"
             className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
-            onClick={() => {
-              localStorage.removeItem("isLoggedIn")
-              localStorage.removeItem("profileData")
-              window.location.href = "/"
-            }}
+            onClick={logout} // <--- Gọi hàm logout thật
           >
             <LogOut className="mr-2 h-4 w-4" />
             Sign Out
