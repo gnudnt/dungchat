@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+export interface TrendItem {
+  name: string;
+  count: number;
+  percentage: number;
+}
+
 export class AdminStatsDto {
   @ApiProperty({ description: 'Total pending reports' })
   pendingReports: number;
@@ -18,5 +24,17 @@ export class AdminStatsDto {
 
   @ApiProperty({ description: 'Reports by status' })
   reportsByStatus: Record<string, number>;
+
+  @ApiProperty({ description: 'Popular subjects (all subjects sorted by usage)' })
+  popularSubjects: TrendItem[];
+
+  @ApiProperty({ description: 'Popular levels (all levels sorted by usage)' })
+  popularLevels: TrendItem[];
+
+  @ApiProperty({ description: 'Popular learning goals (all goals sorted by usage)' })
+  popularLearningGoals: TrendItem[];
+
+  @ApiProperty({ description: 'Popular study styles (all styles sorted by usage)' })
+  popularStudyStyles: TrendItem[];
 }
 

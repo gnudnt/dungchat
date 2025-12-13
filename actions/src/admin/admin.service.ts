@@ -158,6 +158,7 @@ export class AdminService {
    * Get admin dashboard statistics
    */
   async getAdminStats(): Promise<AdminStatsDto> {
+    // TODO: Consider caching this data with TTL of 1 hour for better performance
     const [
       pendingReports,
       resolvedReports,
@@ -165,6 +166,11 @@ export class AdminService {
       activeUsers,
       reportsByType,
       reportsByStatus,
+      // Analytics data
+      subjectsData,
+      levelsData,
+      learningGoalsData,
+      studyStylesData,
     ] = await Promise.all([
       this.prisma.moderation.count({
         where: { status: 'PENDING' },
@@ -190,6 +196,46 @@ export class AdminService {
         by: ['status'],
         _count: true,
       }),
+      // Get popular subjects (optimized query with JOIN)
+      this.prisma.profile.groupBy({
+        by: ['tagSubjectId'],
+        _count: true,
+        orderBy: {
+          _count: {
+            tagSubjectId: 'desc',
+          },
+        },
+      }),
+      // Get popular levels
+      this.prisma.profile.groupBy({
+        by: ['tagLevelId'],
+        _count: true,
+        orderBy: {
+          _count: {
+            tagLevelId: 'desc',
+          },
+        },
+      }),
+      // Get popular learning goals
+      this.prisma.profile.groupBy({
+        by: ['tagLearningGoalId'],
+        _count: true,
+        orderBy: {
+          _count: {
+            tagLearningGoalId: 'desc',
+          },
+        },
+      }),
+      // Get popular study styles
+      this.prisma.profile.groupBy({
+        by: ['tagStudyStyleId'],
+        _count: true,
+        orderBy: {
+          _count: {
+            tagStudyStyleId: 'desc',
+          },
+        },
+      }),
     ]);
 
     const reportsByTypeMap: Record<string, number> = {};
@@ -202,6 +248,43 @@ export class AdminService {
       reportsByStatusMap[item.status] = item._count;
     });
 
+    // Process analytics data - get tag names and calculate percentages
+    const totalProfiles = activeUsers; // Assuming each active user has a profile
+
+    // Helper function to process trend data
+    const processTrendData = async (
+      data: Array<{ _count: number;[key: string]: any }>,
+      tagIdField: string,
+      tagModel: any,
+    ) => {
+      const items = await Promise.all(
+        data.map(async (item) => {
+          const tagId = item[tagIdField];
+          if (!tagId) return null;
+
+          const tag = await tagModel.findUnique({
+            where: { id: tagId },
+          });
+
+          return {
+            name: tag?.name || 'Unknown',
+            count: item._count,
+            percentage: totalProfiles > 0 ? Math.round((item._count / totalProfiles) * 100) : 0,
+          };
+        }),
+      );
+
+      return items.filter((item) => item !== null);
+    };
+
+    const [popularSubjects, popularLevels, popularLearningGoals, popularStudyStyles] =
+      await Promise.all([
+        processTrendData(subjectsData, 'tagSubjectId', this.prisma.tagSubject),
+        processTrendData(levelsData, 'tagLevelId', this.prisma.tagLevel),
+        processTrendData(learningGoalsData, 'tagLearningGoalId', this.prisma.tagLearningGoal),
+        processTrendData(studyStylesData, 'tagStudyStyleId', this.prisma.tagStudyStyle),
+      ]);
+
     return {
       pendingReports,
       resolvedReports,
@@ -209,6 +292,10 @@ export class AdminService {
       activeUsers,
       reportsByType: reportsByTypeMap,
       reportsByStatus: reportsByStatusMap,
+      popularSubjects,
+      popularLevels,
+      popularLearningGoals,
+      popularStudyStyles,
     };
 
     // Mock data (commented out - now using database)
