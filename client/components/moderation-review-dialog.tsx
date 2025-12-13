@@ -20,13 +20,13 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { 
-  AlertCircle, 
-  Loader2, 
-  Ban, 
-  AlertTriangle, 
-  Volume2, 
-  Trash2, 
+import {
+  AlertCircle,
+  Loader2,
+  Ban,
+  AlertTriangle,
+  Volume2,
+  Trash2,
   CheckCircle,
   MessageSquare,
   FileText,
@@ -85,7 +85,7 @@ export function ModerationReviewDialog({
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8888'
-      
+
       const response = await fetch(`${apiUrl}/admin/moderations/${report.id}/review`, {
         method: 'PUT',
         headers: {
@@ -104,11 +104,11 @@ export function ModerationReviewDialog({
       }
 
       toast.success('Đánh giá đã được gửi thành công')
-      
+
       setAction('')
       setNote('')
       onOpenChange(false)
-      
+
       if (onReviewSubmitted) {
         onReviewSubmitted()
       }
@@ -125,28 +125,28 @@ export function ModerationReviewDialog({
   }
 
   const actionLabels: Record<ModerationAction, { label: string; icon: any; color: string }> = {
-    [ModerationAction.WARN]: { 
-      label: 'Cảnh báo người dùng', 
+    [ModerationAction.WARN]: {
+      label: 'Cảnh báo người dùng',
       icon: AlertTriangle,
       color: 'text-yellow-600'
     },
-    [ModerationAction.BAN]: { 
-      label: 'Cấm tài khoản', 
+    [ModerationAction.BAN]: {
+      label: 'Cấm tài khoản',
       icon: Ban,
       color: 'text-red-600'
     },
-    [ModerationAction.MUTE]: { 
-      label: 'Tắt tiếng người dùng', 
+    [ModerationAction.MUTE]: {
+      label: 'Tắt tiếng người dùng',
       icon: Volume2,
       color: 'text-orange-600'
     },
-    [ModerationAction.DELETE_CONTENT]: { 
-      label: 'Xóa nội dung', 
+    [ModerationAction.DELETE_CONTENT]: {
+      label: 'Xóa nội dung',
       icon: Trash2,
       color: 'text-purple-600'
     },
-    [ModerationAction.NONE]: { 
-      label: 'Không hành động (Từ chối báo cáo)', 
+    [ModerationAction.NONE]: {
+      label: 'Không hành động (Từ chối báo cáo)',
       icon: CheckCircle,
       color: 'text-green-600'
     },
@@ -160,6 +160,7 @@ export function ModerationReviewDialog({
       INAPPROPRIATE_CONTENT: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
       SCAM: 'bg-pink-500/10 text-pink-700 dark:text-pink-400',
       FAKE_INFORMATION: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+      OTHER: 'bg-gray-500/10 text-gray-700 dark:text-gray-400',
     }
     return (
       <Badge className={colors[type] || 'bg-gray-500/10 text-gray-700'}>
@@ -220,11 +221,11 @@ export function ModerationReviewDialog({
             {report.severity && (
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-muted-foreground">Mức độ:</span>
-                <Badge 
+                <Badge
                   variant={
                     report.severity === 'critical' ? 'destructive' :
-                    report.severity === 'high' ? 'destructive' :
-                    report.severity === 'medium' ? 'secondary' : 'outline'
+                      report.severity === 'high' ? 'destructive' :
+                        report.severity === 'medium' ? 'secondary' : 'outline'
                   }
                 >
                   {report.severity.toUpperCase()}
