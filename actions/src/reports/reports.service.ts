@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReportDto, ReportType, ReportTargetType } from './dto/create-report.dto';
+import { UpdateReportDto } from './dto/update-report.dto';
 import { ViolationDetectionService } from '../moderation/violation-detection.service';
 import { ModerationService } from '../moderation/moderation.service';
+
 
 @Injectable()
 export class ReportsService {
@@ -296,5 +298,80 @@ export class ReportsService {
     // For now, return targetId
     return targetId;
   }
+
+  /**
+   * Update a report
+   * @param reportId - ID of the report to update
+   * @param userId - ID of the user updating the report
+   * @param updateDto - Updated report data
+   */
+  async updateReport(reportId: string, userId: string, updateDto: UpdateReportDto) {
+    // Get the report
+    const report = await this.getReportById(reportId);
+    if (!report) {
+      throw new NotFoundException(`Report with ID ${reportId} not found`);
+    }
+
+    // Verify ownership
+    if (report.reporterId !== userId) {
+      throw new ForbiddenException('You can only edit your own reports');
+    }
+
+    // Check status - only allow editing PENDING reports
+    if (report.status !== 'PENDING') {
+      throw new BadRequestException('Cannot edit report that has been reviewed');
+    }
+
+    // Check time limit - only allow editing within 24 hours
+    const hoursSinceCreated = (Date.now() - new Date(report.createdAt).getTime()) / (1000 * 60 * 60);
+    if (hoursSinceCreated > 24) {
+      throw new BadRequestException('Cannot edit report after 24 hours');
+    }
+
+    // Update the report
+    const updatedReport = await this.prisma.moderation.update({
+      where: { id: reportId },
+      data: {
+        ...(updateDto.reason && { reason: updateDto.reason }),
+        ...(updateDto.details && { reason: updateDto.details }), // Note: storing details in reason field
+      },
+    });
+
+    return updatedReport;
+  }
+
+  /**
+   * Delete a report
+   * @param reportId - ID of the report to delete
+   * @param userId - ID of the user deleting the report
+   */
+  async deleteReport(reportId: string, userId: string) {
+    // Get the report
+    const report = await this.getReportById(reportId);
+    if (!report) {
+      throw new NotFoundException(`Report with ID ${reportId} not found`);
+    }
+
+    // Verify ownership
+    if (report.reporterId !== userId) {
+      throw new ForbiddenException('You can only delete your own reports');
+    }
+
+    // Check status - only allow deleting PENDING reports
+    if (report.status !== 'PENDING') {
+      throw new BadRequestException('Cannot delete report that has been reviewed');
+    }
+
+    // Delete the report
+    await this.prisma.moderation.delete({
+      where: { id: reportId },
+    });
+
+    return {
+      success: true,
+      message: 'Report deleted successfully',
+    };
+  }
 }
+
 
