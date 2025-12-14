@@ -92,6 +92,9 @@ model User {
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamp
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamp
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  // Thêm ngày 14/12/2025
+  failedLoginAttempts Int       @default(0) // Đếm số lần sai
+  lockUntil           DateTime?             // Thời gian được mở khóa
 
   // Relations: Auth & Profile
   role        Role         @relation(fields: [roleId], references: [id])
@@ -138,7 +141,7 @@ model VerifyCode {
   id        String    @id @default(uuid()) @map("verify_code_id") @db.Uuid
   userId    String    @map("user_id") @db.Uuid
   type      String    @db.VarChar(50) // e.g., "REGISTER", "RESET_PASSWORD"
-  code      String    @db.VarChar(10)
+  code      String    @db.VarChar(255)////// mới sủa ở đây 14/12/2025
   usedAt    DateTime? @map("used_at") @db.Timestamp
   expiredAt DateTime  @map("expired_at") @db.Timestamp
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
@@ -235,10 +238,10 @@ model Profile {
   userId            String   @unique @map("user_id") @db.Uuid
   usernameCode      String   @unique @map("username_code") @db.VarChar(50)
   username          String   @map("username") @db.VarChar(255)
-  avatarUrl         String?  @map("avatar_url") @db.VarChar(255)
+  avatarUrl         String?  //@map("avatar_url") @db.VarChar(255)
   profilePictureUrl String?  @map("profile_picture_url") @db.VarChar(255)
   gender            Gender   @default(PREFER_NOT_TO_SAY)
-  birthday          DateTime @db.Date
+  birthday          DateTime?@db.Date  /// mới thêm ? vào 14/12/2025
   bio               String?  @db.Text
   school            String?  @db.VarChar(255)
   achievement       String?  @db.Text
