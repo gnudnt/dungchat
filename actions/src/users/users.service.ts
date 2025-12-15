@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service'; // Dùng PrismaService
+import { PrismaService } from '../../prisma/prisma.service';
 import { User, Prisma, RoleName, Gender } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import * as fs from 'fs';
@@ -11,31 +11,21 @@ export class UsersService {
   constructor(private prisma: PrismaService) {}
 
   // =========================================================
-  // 0. HÀM HỖ TRỢ (PRIVATE HELPERS)
+  // 0. HÀM HỖ TRỢ: LƯU ẢNH (Upload to Disk)
   // =========================================================
-
   private saveAvatarToFile(base64String: string): string {
     try {
-      // Kiểm tra chuỗi base64 hợp lệ
       const matches = base64String.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-      if (!matches || matches.length !== 3) {
-        return base64String; // Nếu là link ảnh web thì giữ nguyên
-      }
+      if (!matches || matches.length !== 3) return base64String;
 
-      // Tạo đường dẫn thư mục lưu ảnh (root/uploads)
       const uploadDir = path.join(process.cwd(), 'uploads');
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
+      if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
-      // Tạo tên file và lưu
       const extension = matches[1].split('/')[1];
       const fileName = `${uuidv4()}.${extension}`;
       const filePath = path.join(uploadDir, fileName);
-      const buffer = Buffer.from(matches[2], 'base64');
-      fs.writeFileSync(filePath, buffer);
 
-      // Trả về đường dẫn public
+      fs.writeFileSync(filePath, Buffer.from(matches[2], 'base64'));
       return `/uploads/${fileName}`;
     } catch (error) {
       console.error("Lỗi lưu ảnh:", error);
@@ -44,61 +34,50 @@ export class UsersService {
   }
 
   // =========================================================
-  // 1. TÌM KIẾM & LẤY DỮ LIỆU (READ)
+  // 1. TÌM KIẾM (READ)
   // =========================================================
-
   async findOne(id: string): Promise<any> {
     const user = await this.prisma.user.findUnique({
       where: { id },
       include: { 
         role: true,
         profile: {
-          include: {
-            tagSubject: true,
-            tagLevel: true,
-            tagGender: true,
-            tagStudyStyle: true,
-            tagLearningGoal: true,
+          include: { 
+            tagSubject: true, 
+            tagLevel: true, 
+            tagGender: true, 
+            tagStudyStyle: true, 
+            tagLearningGoal: true 
           }
         },
-        studySlots: {
-          include: {
-            tagStudyDay: true,
-            tagStudyTime: true
-          }
-        }
+        studySlots: { include: { tagStudyDay: true, tagStudyTime: true } }
       }, 
     });
 
     if (!user) return null;
 
-    // --- MAPPING DỮ LIỆU RA FRONTEND ---
     const profile: any = user.profile || {};
     
     if (user.profile) {
       user['fullName'] = user.profile.username || user.email.split('@')[0];
 
-      profile.subjects = user.profile.tagSubject ? [user.profile.tagSubject.name] : [];
-      profile.gradeLevel = user.profile.tagLevel ? user.profile.tagLevel.name : "";
-      profile.gender = user.profile.gender || "PREFER_NOT_TO_SAY";
-      
-      // Xử lý đường dẫn ảnh (thêm domain nếu là ảnh local)
       if (profile.avatarUrl && profile.avatarUrl.startsWith('/uploads')) {
          profile.avatarUrl = `http://localhost:8888${profile.avatarUrl}`;
       }
       
-      // Format ngày sinh: Date -> String "YYYY-MM-DD"
       profile.birthday = user.profile.birthday ? user.profile.birthday.toISOString().split('T')[0] : "";
-
-      // Tính tuổi hiển thị
+      
       if (user.profile.birthday) {
         const birthYear = new Date(user.profile.birthday).getFullYear();
-        const currentYear = new Date().getFullYear();
-        profile.age = currentYear - birthYear;
+        profile.age = new Date().getFullYear() - birthYear;
       } else {
         profile.age = 18;
       }
 
+      // Trả về mảng subject
+      profile.subjects = user.profile.tagSubject ? [user.profile.tagSubject.name] : [];
+      profile.gradeLevel = user.profile.tagLevel ? user.profile.tagLevel.name : "";
+      profile.gender = user.profile.gender || "PREFER_NOT_TO_SAY";
       profile.studyStyles = user.profile.tagStudyStyle ? [user.profile.tagStudyStyle.name] : [];
       profile.learningGoals = user.profile.tagLearningGoal ? [user.profile.tagLearningGoal.name] : [];
       
@@ -108,97 +87,100 @@ export class UsersService {
         if (slot.tagStudyDay) days.add(slot.tagStudyDay.name);
         if (slot.tagStudyTime) times.add(slot.tagStudyTime.name);
       });
-      
-      profile.studySchedule = {
-        days: Array.from(days),
-        time: Array.from(times).join(", ") 
-      };
+      profile.studySchedule = { days: Array.from(days), time: Array.from(times).join(", ") };
     }
 
-    return { ...user, profile };
+    return { ...user, profile, hasProfile: !!(user.profile && user.profile.school) };
   }
 
-  async findByEmail(email: string): Promise<User | null> {
-    return this.prisma.user.findUnique({
-      where: { email },
-      include: { role: true, profile: true },
-    });
-  }
-
-  async findRoleByName(name: RoleName) {
-    return this.prisma.role.findUnique({ where: { name } });
-  }
+  async findByEmail(email: string): Promise<User | null> { return this.prisma.user.findUnique({ where: { email }, include: { role: true, profile: true } }); }
+  async findRoleByName(name: RoleName) { return this.prisma.role.findUnique({ where: { name } }); }
 
   // =========================================================
-  // 2. TẠO MỚI & CẬP NHẬT (WRITE)
+  // 2. UPDATE PROFILE (WRITE) - ĐÃ FIX LOGIC CHỌN MÔN
   // =========================================================
-
-  async create(data: Prisma.UserCreateInput): Promise<User> {
-    return this.prisma.user.create({ data });
-  }
-
   async update(id: string, updateProfileDto: UpdateProfileDto) {
     const { fullName, ...rawData } = updateProfileDto as any;
 
-    // 1. Xử lý lưu ảnh ra file (tránh lỗi Base64 quá dài)
+    // 🔥 LOG DATA: Để debug nếu cần
+    console.log("🔥 [DEBUG] Update Data:", JSON.stringify(rawData, null, 2));
+
+    // 1. Xử lý Ảnh
     let finalAvatarUrl = rawData.avatarUrl || rawData.avatar;
     if (finalAvatarUrl && finalAvatarUrl.includes('base64')) {
         finalAvatarUrl = this.saveAvatarToFile(finalAvatarUrl);
     }
 
-    if (rawData.recentAchievement !== undefined) rawData.achievement = rawData.recentAchievement;
-
-    // 2. Chuẩn bị dữ liệu update
+    // 2. Chuẩn bị dữ liệu cơ bản
     const profileUpdateData: any = {
       bio: rawData.bio,
       school: rawData.school,
-      achievement: rawData.achievement,
-      avatarUrl: finalAvatarUrl, // Lưu đường dẫn ngắn
-      username: fullName,
+      achievement: rawData.achievement || rawData.recentAchievement,
+      avatarUrl: finalAvatarUrl,
+      username: fullName, 
+      birthday: rawData.birthday ? new Date(rawData.birthday) : undefined,
     };
 
-    // 3. Xử lý ngày sinh (String -> Date)
-    if (rawData.birthday) {
-      profileUpdateData.birthday = new Date(rawData.birthday);
+    // --- BẮT ĐẦU MAP CÁC TAG ---
+
+    // ✅ MAP GRADE LEVEL
+    if (rawData.gradeLevel) {
+       const code = rawData.gradeLevel; 
+       profileUpdateData.tagLevel = { 
+          connectOrCreate: { where: { code }, create: { code, name: code } } 
+       };
     }
 
-    // 4. Xử lý Tags (Upsert)
-    if (rawData.subjects?.length) {
-      const code = rawData.subjects[0];
-      profileUpdateData.tagSubject = { connectOrCreate: { where: { code }, create: { code, name: code } } };
+    // ✅ FIX QUAN TRỌNG: MAP SUBJECT THÔNG MINH
+    if (rawData.subjects && rawData.subjects.length > 0) {
+      // Tìm môn nào KHÁC 'General'. Nếu không có thì mới lấy môn đầu tiên.
+      // Ví dụ: ["General", "Mathematics"] -> Lấy "Mathematics"
+      const realSubject = rawData.subjects.find((s: string) => s !== 'General');
+      const code = realSubject || rawData.subjects[0];
+      
+      profileUpdateData.tagSubject = { 
+        connectOrCreate: { where: { code }, create: { code, name: code } } 
+      };
     }
-    if (rawData.gradeLevel) {
-      const code = rawData.gradeLevel;
-      profileUpdateData.tagLevel = { connectOrCreate: { where: { code }, create: { code, name: code } } };
-    }
-    if (rawData.studyStyle?.length) {
-      const code = rawData.studyStyle[0];
-      profileUpdateData.tagStudyStyle = { connectOrCreate: { where: { code }, create: { code, name: code } } };
-    }
-    if (rawData.learningGoals?.length) {
-      const code = rawData.learningGoals[0];
-      profileUpdateData.tagLearningGoal = { connectOrCreate: { where: { code }, create: { code, name: code } } };
-    }
+
+    // MAP GENDER
     if (rawData.gender) {
-      const genderMap: Record<string, Gender> = { 'Male': Gender.MALE, 'Female': Gender.FEMALE, 'Non-binary': Gender.OTHER };
-      profileUpdateData.gender = genderMap[rawData.gender] || Gender.PREFER_NOT_TO_SAY;
+      const genderMap: Record<string, Gender> = { 
+        'Male': Gender.MALE, 
+        'Female': Gender.FEMALE, 
+        'Non-binary': Gender.OTHER 
+      };
+      profileUpdateData.gender = genderMap[rawData.gender] || rawData.gender;
       profileUpdateData.tagGender = { connectOrCreate: { where: { code: rawData.gender }, create: { code: rawData.gender, name: rawData.gender } } };
     }
 
-    // 5. Transaction Update
+    // MAP STUDY STYLE
+    if (rawData.studyStyle?.length) {
+       const styleInput = Array.isArray(rawData.studyStyle) ? rawData.studyStyle[0] : rawData.studyStyle;
+       const code = styleInput.split(',')[0].trim();
+       profileUpdateData.tagStudyStyle = { connectOrCreate: { where: { code }, create: { code, name: code } } };
+    }
+
+    // MAP LEARNING GOAL
+    if (rawData.learningGoals?.length) {
+       const code = rawData.learningGoals[0];
+       profileUpdateData.tagLearningGoal = { connectOrCreate: { where: { code }, create: { code, name: code } } };
+    }
+
+    // 4. TRANSACTION
     await this.prisma.$transaction(async (tx) => {
-      // Update User Profile
       await tx.user.update({
         where: { id },
         data: {
+            // Không gửi fullName vào User để tránh crash
             profile: {
                 upsert: {
                     create: {
                         ...profileUpdateData,
                         username: fullName || "user",
                         usernameCode: `u${Date.now()}`,
-                        // Mặc định sinh năm 2000 nếu chưa nhập
-                        birthday: profileUpdateData.birthday,
+                        
+                        // Fallback an toàn
                         tagSubject: profileUpdateData.tagSubject || { connectOrCreate: { where: { code: 'General' }, create: { code: 'General', name: 'General' } } },
                         tagLevel: profileUpdateData.tagLevel || { connectOrCreate: { where: { code: 'Unknown' }, create: { code: 'Unknown', name: 'Unknown' } } },
                     },
@@ -208,7 +190,7 @@ export class UsersService {
         }
       });
 
-      // Update Study Slots
+      // Update Schedule
       if (rawData.studySchedule) {
         const { days, time } = rawData.studySchedule;
         await tx.userStudySlot.deleteMany({ where: { userId: id } });
@@ -220,9 +202,7 @@ export class UsersService {
           for (const t of timeArr) {
             const tagDay = await tx.tagStudyDay.upsert({ where: { code: d }, create: { code: d, name: d }, update: {} });
             const tagTime = await tx.tagStudyTime.upsert({ where: { code: t }, create: { code: t, name: t }, update: {} });
-            await tx.userStudySlot.create({ 
-              data: { userId: id, tagStudyDayId: tagDay.id, tagStudyTimeId: tagTime.id } 
-            }).catch(() => {});
+            await tx.userStudySlot.create({ data: { userId: id, tagStudyDayId: tagDay.id, tagStudyTimeId: tagTime.id } }).catch(() => {});
           }
         }
       }
@@ -232,60 +212,88 @@ export class UsersService {
   }
 
   // =========================================================
-  // 3. XỬ LÝ MÃ XÁC THỰC & MẬT KHẨU
+  // 3. CÁC HÀM KHÁC (AUTH & VERIFY)
   // =========================================================
+
+  async create(data: Prisma.UserCreateInput): Promise<User> {
+    return this.prisma.user.create({ data });
+  }
 
   async createVerifyCode(userId: string, code: string, type: string) {
     await this.prisma.verifyCode.deleteMany({ where: { userId, type } });
-    const expiredAt = new Date();
-    expiredAt.setMinutes(expiredAt.getMinutes() + 15);
     return this.prisma.verifyCode.create({
-      data: { userId, code, type, expiredAt },
+      data: {
+        userId,
+        code,
+        type,
+        expiredAt: new Date(Date.now() + 15 * 60000),
+      },
     });
   }
 
   async findValidVerifyCode(code: string, type: string) {
     return this.prisma.verifyCode.findFirst({
-      where: { code, type, usedAt: null, expiredAt: { gt: new Date() } },
+      where: {
+        code,
+        type,
+        usedAt: null,
+        expiredAt: { gt: new Date() },
+      },
       include: { user: true },
     });
   }
 
   async markEmailAsVerified(userId: string, codeId: string) {
-    await this.prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
-    await this.prisma.verifyCode.update({ where: { id: codeId }, data: { usedAt: new Date() } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { emailVerifiedAt: new Date() },
+    });
+    await this.prisma.verifyCode.update({
+      where: { id: codeId },
+      data: { usedAt: new Date() },
+    });
   }
 
   async updateResetToken(email: string, token: string, expiry: Date) {
-     const user = await this.findByEmail(email);
-     if (!user) return null;
-     await this.prisma.verifyCode.deleteMany({ where: { userId: user.id, type: 'RESET_PASSWORD' } });
-     return this.prisma.verifyCode.create({
-       data: { userId: user.id, code: token, type: 'RESET_PASSWORD', expiredAt: expiry }
-     });
+    const user = await this.findByEmail(email);
+    if (!user) return null;
+    await this.prisma.verifyCode.deleteMany({
+      where: { userId: user.id, type: 'RESET_PASSWORD' },
+    });
+    return this.prisma.verifyCode.create({
+      data: {
+        userId: user.id,
+        code: token,
+        type: 'RESET_PASSWORD',
+        expiredAt: expiry,
+      },
+    });
   }
 
   async findByResetToken(token: string): Promise<User | null> {
     const codeRecord = await this.prisma.verifyCode.findFirst({
-      where: { code: token, type: 'RESET_PASSWORD', usedAt: null, expiredAt: { gt: new Date() } },
-      include: { user: true }
+      where: {
+        code: token,
+        type: 'RESET_PASSWORD',
+        usedAt: null,
+        expiredAt: { gt: new Date() },
+      },
+      include: { user: true },
     });
     return codeRecord ? codeRecord.user : null;
   }
 
   async updatePassword(userId: string, newHash: string) {
     await this.prisma.verifyCode.updateMany({
-        where: { userId, type: 'RESET_PASSWORD', usedAt: null },
-        data: { usedAt: new Date() }
+      where: { userId, type: 'RESET_PASSWORD', usedAt: null },
+      data: { usedAt: new Date() },
     });
-    return this.prisma.user.update({ where: { id: userId }, data: { password: newHash } });
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { password: newHash },
+    });
   }
 
- // =========================================================
-  // 4. BẢO MẬT (LOGIN ATTEMPTS)
-  // =========================================================
-
-  // Cập nhật số lần sai và thời gian khóa
   async updateFailedLogin(userId: string, attempts: number, lockUntil: Date | null) {
     return this.prisma.user.update({
       where: { id: userId },
@@ -296,7 +304,6 @@ export class UsersService {
     });
   }
 
-  // Reset về 0 khi đăng nhập thành công
   async resetLoginAttempts(userId: string) {
     return this.prisma.user.update({
       where: { id: userId },

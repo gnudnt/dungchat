@@ -1,48 +1,52 @@
-import { IsString, IsOptional, IsNumber, IsArray } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsEnum, ValidateNested } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { Gender } from '@prisma/client';
+
+class StudyScheduleDto {
+  @IsOptional() @IsArray() @IsString({ each: true }) days?: string[];
+  @IsOptional() @IsString() time?: string;
+}
 
 export class UpdateProfileDto {
   @IsOptional() @IsString() fullName?: string;
   @IsOptional() @IsString() school?: string;
-  @IsOptional() @IsString() major?: string;
-  @IsOptional() @IsString() bio?: string;
-  @IsOptional() @IsString() gender?: string;
   @IsOptional() @IsString() gradeLevel?: string;
+  @IsOptional() @IsString() birthday?: string;
+  @IsOptional() gender?: any; 
+  @IsOptional() @IsString() bio?: string;
+  @IsOptional() @IsString() avatar?: string;
+  @IsOptional() @IsString() avatarUrl?: string;
+  @IsOptional() @IsString() achievement?: string;
+  @IsOptional() @IsString() recentAchievement?: string;
 
-  // 👉 SỬA: Xóa age, thêm birthday (nhận chuỗi "YYYY-MM-DD")
-  @IsOptional() 
-  @IsString() 
-  birthday?: string;
-
-  // Nhận mảng môn học (Frontend gửi ["Math", "IT"])
-  @IsOptional() 
+  // 🔥 SỬA QUAN TRỌNG TẠI ĐÂY 🔥
+  // Thêm @Transform để ép kiểu về mảng, tránh bị lỗi khi gửi 1 môn
+  @IsOptional()
   @Transform(({ value }) => {
     if (typeof value === 'string') {
+      // Nếu là chuỗi (VD: "Chemistry" hoặc "Math, Physics"), tách thành mảng
       return value.includes(',') ? value.split(',').map(s => s.trim()) : [value];
     }
-    return value;
+    return value; // Nếu đã là mảng thì giữ nguyên
   })
-  @IsArray() 
-  @IsString({ each: true }) 
+  @IsArray()
+  @IsString({ each: true })
   subjects?: string[];
 
-  @IsOptional() 
-  @Transform(({ value }) => typeof value === 'string' ? [value] : value)
-  @IsArray() 
+  // Study Style (Đã đúng, giữ nguyên)
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value === 'string') return value.includes(',') ? value.split(',').map(s => s.trim()) : [value];
+    return value;
+  })
+  @IsArray()
   @IsString({ each: true })
   studyStyle?: string[];
 
-  @IsOptional() 
-  @Transform(({ value }) => typeof value === 'string' ? [value] : value)
-  @IsArray() 
-  @IsString({ each: true })
-  learningGoals?: string[];
+  @IsOptional() @IsArray() @IsString({ each: true }) learningGoals?: string[];
 
-  // Lịch học (JSON object { days: [], time: [] })
-  @IsOptional() studySchedule?: any; 
-
-  @IsOptional() @IsString() recentAchievement?: string;
-  @IsOptional() @IsString() achievement?: string;
-  @IsOptional() @IsString() avatar?: string;
-  @IsOptional() @IsString() avatarUrl?: string;
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StudyScheduleDto)
+  studySchedule?: StudyScheduleDto;
 }
