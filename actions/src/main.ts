@@ -1,7 +1,5 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
 
@@ -13,6 +11,8 @@ import { join } from 'path';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
   // 👉 SỬA DÒNG NÀY: Thêm <NestExpressApplication> để dùng được tính năng static assets
@@ -28,7 +28,7 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // 3. [V1+V2] Validation Pipe (Kiểm tra dữ liệu đầu vào)
+  // Enable global validation
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
     transform: true, 
@@ -41,27 +41,27 @@ async function bootstrap() {
   });
 
   // 4. [V1] Global Exception Filters
-  // app.useGlobalFilters(
-  //  new PrismaExceptionFilter(),
-  //  new HttpExceptionFilter(),
-  //  new AllExceptionsFilter(),
-  // );
+  app.useGlobalFilters(
+   new PrismaExceptionFilter(),
+   new HttpExceptionFilter(),
+   new AllExceptionsFilter(),
+  );
 
-  // 5. [V1] Cấu hình Swagger chi tiết
+  // Use DocumentBuilder to create a new Swagger document configuration
   const config = new DocumentBuilder()
-    .setTitle('Study Buddy Match API')
+    .setTitle('Staff APIs')
     .setDescription(
       `
-      API Documentation for Study Buddy Match application.
-      - Authentication: Bearer token (JWT)
-      - Image Upload: Base64 string (Max 50MB)
-      `,
+    - Authentication: Bearer token
+    - Pagination: /endpoint?take=50&page=2
+    - Filter: ?filters={"status":"done","from":"2024-06-09T07:04:02.381Z","to":"2024-06-10T18:33:36.760Z"}
+    `,
     )
-    .setVersion('1.0')
+    .setVersion('0.1')
     .addBearerAuth({
       name: 'authorization',
       in: 'header',
-      description: 'JWT Token (Bearer ...)',
+      description: 'Authentication token',
       type: 'apiKey',
     })
     .build();
