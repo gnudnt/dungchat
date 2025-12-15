@@ -1,7 +1,6 @@
 import { PrismaClient, RoleName, Gender } from '@prisma/client';
 import * as crypto from 'crypto';
 
-// initialize Prisma Client
 const prisma = new PrismaClient();
 
 // Helper function to generate random date between two dates
@@ -28,37 +27,41 @@ function randomItems<T>(array: T[], count: number): T[] {
 }
 
 async function clearData() {
-  const tablenames = await prisma.$queryRaw<
-    Array<{ tablename: string }>
-  >`SELECT tablename FROM pg_tables WHERE schemaname='public'`;
+  // const tablenames = await prisma.$queryRaw<
+  //   Array<{ tablename: string }>
+  // >`SELECT tablename FROM pg_tables WHERE schemaname='public'`;
 
-  const tables = tablenames
-    .map(({ tablename }) => tablename)
-    .filter((name) => name !== '_prisma_migrations'); // Không xóa bảng migrations của Prisma
+  // Tạo Role USER
+  // await prisma.role.upsert({
+  //   where: { name: "USER" },
+  //   update: {},
+  //   create: { name: "USER" },
+  // });
 
-  try {
-    await prisma.$executeRawUnsafe(
-      `TRUNCATE TABLE ${tables.map(t => `"${t}"`).join(', ')} RESTART IDENTITY CASCADE;`
-    );
-    console.log('✅ Đã xóa hết dữ liệu ở tất cả các bảng!');
-  } catch (error) {
-    console.error('❌ Có lỗi xảy ra khi xóa dữ liệu:', error);
-  }
+  // try {
+  //   await prisma.$executeRawUnsafe(
+  //     `TRUNCATE TABLE ${tables.map(t => `"${t}"`).join(', ')} RESTART IDENTITY CASCADE;`
+  //   );
+  //   console.log('✅ Đã xóa hết dữ liệu ở tất cả các bảng!');
+  // } catch (error) {
+  //   console.error('❌ Có lỗi xảy ra khi xóa dữ liệu:', error);
+  // }
 }
 
 async function seedTags() {
   console.log('🌱 Đang seed các tag tables...');
 
   // Seed Roles
+
   const userRole = await prisma.role.create({
     data: {
-      name: RoleName.USER,
+      name: 'USER',
     },
   });
 
   const adminRole = await prisma.role.create({
     data: {
-      name: RoleName.ADMIN,
+      name: "ADMIN",
     },
   });
 

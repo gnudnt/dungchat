@@ -399,3 +399,7 @@ dist
 .webpack
 .serverless/**/*.zip
 generated
+
+
+/uploads/*
+!/uploads/.gitkeep

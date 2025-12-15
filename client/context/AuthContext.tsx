@@ -11,6 +11,7 @@ interface User {
   email: string;
   name: string;
   avatar?: string;
+  hasProfile: boolean; 
 }
 
 interface AuthContextType {
@@ -31,56 +32,59 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const loadUserFromBackend = async () => {
     try {
       if (Cookies.get("accessToken")) {
-        const profile = await userService.getProfile()
-        
-        // Cập nhật User State
+        const data = await userService.getProfile()
+        const userProfile = data.profile || {} 
+
+        // 1. Cập nhật User State
         const userData = {
-          id: profile.id,
-          email: profile.email,
-          name: profile.fullName || (profile.email ? profile.email.split("@")[0] : "User"),
-          avatar: profile.avatar
+          id: data.id,
+          email: data.email,
+          name: data.fullName || (data.email ? data.email.split("@")[0] : "User"),
+          avatar: userProfile.avatarUrl || "", 
+          hasProfile: data.hasProfile 
         }
         setUser(userData)
 
-        // Cập nhật LocalStorage (Bridge) với kiểm tra an toàn
+        // 2. Cập nhật LocalStorage (Quan trọng: Mapping dữ liệu từ Backend -> Frontend Form)
         if (typeof window !== "undefined") {
           localStorage.setItem("isLoggedIn", "true")
           
-          // Chỉ lưu profileData nếu đã có trường 'school' (tức là đã setup profile)
-          if (profile.school && profile.school.trim() !== "") {
+          if (userData.hasProfile) {
+             // Backend trả về mảng (ví dụ: ["Toán"]), ta lưu thẳng vào localStorage
              const profileDataToSave = {
-              name: profile.fullName,
-              school: profile.school,
-              grade: profile.gradeLevel,
-              age: profile.age,
-              gender: profile.gender,
-              subjects: profile.subjects || [],
-              studyDays: profile.studySchedule?.days || [],
+              name: data.fullName,
+              school: userProfile.school,
+              grade: userProfile.gradeLevel,
+              age: userProfile.age,
+              birthday: userProfile.birthday, 
+              gender: userProfile.gender,
               
-              // [FIX LỖI SPLIT Ở ĐÂY] Kiểm tra kỹ có string không mới split
-              studyBlocks: (profile.studySchedule?.time && typeof profile.studySchedule.time === 'string') 
-                ? profile.studySchedule.time.split(", ") 
+              // Backend trả về mảng sẵn, không cần check string hay split nữa
+              subjects: userProfile.subjects || [],
+              
+              // Lịch học
+              studyDays: userProfile.studySchedule?.days || [],
+              studyBlocks: (userProfile.studySchedule?.time && typeof userProfile.studySchedule.time === 'string') 
+                ? userProfile.studySchedule.time.split(", ") // Riêng cái này backend trả string nối dấu phẩy
                 : [],
               
-              studyStyle: (profile.studyStyle && typeof profile.studyStyle === 'string') 
-                ? profile.studyStyle.split(", ") 
-                : [],
+              // Mapping tên trường: Backend trả 'studyStyles' (số nhiều), Frontend dùng 'studyStyle'
+              studyStyle: userProfile.studyStyles || [],
               
-              learningGoal: profile.learningGoals || [],
-              achievement: profile.recentAchievement,
-              bio: profile.bio,
-              avatar: profile.avatar
+              learningGoal: userProfile.learningGoals || [],
+              
+              achievement: userProfile.recentAchievement,
+              bio: userProfile.bio,
+              avatar: userProfile.avatarUrl 
             }
             localStorage.setItem("profileData", JSON.stringify(profileDataToSave))
           } else {
-            // Nếu là user mới chưa có school -> Xóa đi để hiện bảng Setup
             localStorage.removeItem("profileData")
           }
         }
       }
     } catch (error) {
       console.error("Failed to load user profile:", error)
-      // Nếu lỗi token hết hạn -> tự động logout
       if ((error as any)?.response?.status === 401) {
         logout()
       }

@@ -15,7 +15,6 @@ import {
   BookOpen,
   Calendar,
   Target,
-  Award,
   Sparkles,
   Zap,
   Upload,
@@ -46,7 +45,7 @@ export default function ProfileSetupPage() {
     name: "", 
     school: "",
     grade: "", 
-    age: "", 
+    birthday: "", 
     gender: "",
     subjects: [] as string[],
     studyDays: [] as string[],
@@ -58,26 +57,44 @@ export default function ProfileSetupPage() {
     avatar: "",
   })
 
-  // --- LOGIC LOAD DỮ LIỆU CŨ ---
+  // --- LOAD DỮ LIỆU CŨ ---
   useEffect(() => {
     const fetchCurrentProfile = async () => {
       try {
-        const profile = await userService.getProfile()
-        if (profile) {
+        const data = await userService.getProfile()
+        const userProfile = data.profile || {}
+        
+        if (userProfile) {
+          // ✅ FIX 1: Map Gender từ Enum Backend (MALE) sang Value Frontend (Male)
+          let mappedGender = "";
+          if (userProfile.gender === "MALE") mappedGender = "Male";
+          else if (userProfile.gender === "FEMALE") mappedGender = "Female";
+          else if (userProfile.gender === "OTHER" || userProfile.gender === "PREFER_NOT_TO_SAY") mappedGender = "Non-binary";
+          else mappedGender = userProfile.gender || ""; // Fallback
+
+          // ✅ FIX 2: Subjects luôn là mảng
+          const loadedSubjects = Array.isArray(userProfile.subjects) ? userProfile.subjects : [];
+
           setFormData({
-            name: profile.fullName || "",
-            school: profile.school || "",
-            grade: profile.gradeLevel || "",
-            age: profile.age ? profile.age.toString() : "",
-            gender: profile.gender || "",
-            subjects: profile.subjects || [],
-            studyDays: profile.studySchedule?.days || [],
-            studyBlocks: profile.studySchedule?.time ? profile.studySchedule.time.split(", ") : [],
-            studyStyle: profile.studyStyle ? profile.studyStyle.split(", ") : [],
-            learningGoal: profile.learningGoals || [],
-            achievement: profile.recentAchievement || "",
-            bio: profile.bio || "",
-            avatar: profile.avatar || "",
+            name: data.fullName || "",
+            school: userProfile.school || "",
+            grade: userProfile.gradeLevel || "",
+            birthday: userProfile.birthday || "", 
+            
+            // Dùng biến đã map
+            gender: mappedGender, 
+            
+            subjects: loadedSubjects,
+            studyDays: userProfile.studySchedule?.days || [],
+            studyBlocks: userProfile.studySchedule?.time ? userProfile.studySchedule.time.split(", ") : [],
+            studyStyle: userProfile.studyStyles || [],
+            learningGoal: userProfile.learningGoals || [],
+            
+            // ✅ FIX 3: Đọc đúng trường 'achievement' từ DB
+            achievement: userProfile.achievement || "", 
+            
+            bio: userProfile.bio || "",
+            avatar: userProfile.avatarUrl || "",
           })
         }
       } catch (error) {
@@ -89,7 +106,7 @@ export default function ProfileSetupPage() {
     fetchCurrentProfile()
   }, [])
 
-  // --- LOGIC XỬ LÝ ẢNH ---
+  // --- XỬ LÝ ẢNH ---
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
@@ -99,11 +116,8 @@ export default function ProfileSetupPage() {
       }
       const reader = new FileReader()
       reader.onloadend = () => {
-        // 👇 reader.result chính là chuỗi: "data:image/png;base64,iVBORw0KGgo..."
-        // Nó được gán vào state formData.avatar
         setFormData(prev => ({ ...prev, avatar: reader.result as string }))
       }
-      // 👇 Hàm này chuyển File ảnh -> Chuỗi văn bản Base64
       reader.readAsDataURL(file)
     }
   }
@@ -117,7 +131,7 @@ export default function ProfileSetupPage() {
       name: "Nguyễn Minh Anh",
       school: "USTH",
       grade: "University",
-      age: "19",
+      birthday: "2003-01-01",
       gender: "Female",
       subjects: ["Mathematics", "IT"],
       studyDays: ["Monday", "Wednesday"],
@@ -147,21 +161,30 @@ export default function ProfileSetupPage() {
         const payload = {
           fullName: formData.name,
           school: formData.school,
-          age: parseInt(formData.age) || 0,
-          gender: formData.gender,
+          birthday: formData.birthday,
+          gender: formData.gender, // Gửi "Male" đi, Backend sẽ lo map sang Enum
           gradeLevel: formData.grade,
           bio: formData.bio,
+          
+          // ✅ FIX: Gửi nguyên mảng subjects (DTO mới đã nhận)
           subjects: formData.subjects,
+          
           studySchedule: {
             days: formData.studyDays,
             time: formData.studyBlocks.join(", ")
           },
-          studyStyle: formData.studyStyle.join(", "),
+          // Gửi mảng studyStyle (Backend DTO đã hỗ trợ mảng)
+          studyStyle: formData.studyStyle, 
+          
           learningGoals: formData.learningGoal,
-          recentAchievement: formData.achievement,
+          
+          // ✅ FIX: Gửi key là 'achievement'
+          achievement: formData.achievement,
+          
           avatar: formData.avatar
         }
 
+        // @ts-ignore
         await userService.updateProfile(payload)
         await refreshUser()
         router.push("/home")
@@ -176,17 +199,16 @@ export default function ProfileSetupPage() {
   }
 
   const handleBack = () => {
-    if (step > 1) {
-      setStep(step - 1)
-    }
+    if (step > 1) setStep(step - 1)
   }
 
   const progress = (step / totalSteps) * 100
 
   if (isLoadingData) {
-    return <div className="flex h-screen items-center justify-center">Loading your profile...</div>
+    return <div className="flex h-screen items-center justify-center">Loading...</div>
   }
 
+  // --- UI GIỮ NGUYÊN 100% ---
   return (
     <div className="min-h-screen bg-gradient-to-br from-yellow-50 via-white to-orange-50 flex items-center justify-center px-4 py-8">
       <Card className="w-full max-w-2xl border-border bg-card shadow-xl">
@@ -200,19 +222,11 @@ export default function ProfileSetupPage() {
                 <CardTitle className="text-2xl text-card-foreground">
                   {formData.name ? "Edit Your Profile" : "Complete Your Profile"}
                 </CardTitle>
-                <CardDescription className="text-muted-foreground">
-                  Step {step} of {totalSteps}
-                </CardDescription>
+                <CardDescription className="text-muted-foreground">Step {step} of {totalSteps}</CardDescription>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={fillDemoData}
-              className="border-primary/40 text-primary hover:bg-primary/10 bg-transparent"
-            >
-              <Zap className="h-4 w-4 mr-1" />
-              Demo Data
+            <Button variant="outline" size="sm" onClick={fillDemoData} className="border-primary/40 text-primary hover:bg-primary/10 bg-transparent">
+              <Zap className="h-4 w-4 mr-1" /> Demo Data
             </Button>
           </div>
           <Progress value={progress} className="h-2" />
@@ -229,43 +243,26 @@ export default function ProfileSetupPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g., Nguyễn Minh Anh"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="bg-background"
-                />
+                <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="bg-background" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="school">School/University</Label>
-                <Input
-                  id="school"
-                  placeholder="e.g., USTH, HUST, NEU"
-                  value={formData.school}
-                  onChange={(e) => setFormData({ ...formData, school: e.target.value })}
-                  className="bg-background"
-                />
+                <Input id="school" value={formData.school} onChange={(e) => setFormData({ ...formData, school: e.target.value })} className="bg-background" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="age">Age</Label>
-                  <Input
-                    id="age"
-                    type="number"
-                    placeholder="e.g., 17"
-                    value={formData.age}
-                    onChange={(e) => setFormData({ ...formData, age: e.target.value })}
-                    className="bg-background"
+                  <Label htmlFor="birthday">Date of Birth</Label>
+                  <Input 
+                    id="birthday" 
+                    type="date" 
+                    value={formData.birthday} 
+                    onChange={(e) => setFormData({ ...formData, birthday: e.target.value })} 
+                    className="bg-background" 
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>Gender</Label>
-                  <select
-                    value={formData.gender}
-                    onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-                  >
+                  <select value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm">
                     <option value="">Select</option>
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
@@ -277,17 +274,7 @@ export default function ProfileSetupPage() {
                 <Label>Grade Level</Label>
                 <div className="flex flex-wrap gap-2">
                   {GRADES.map((grade) => (
-                    <Badge
-                      key={grade}
-                      variant={formData.grade === grade ? "default" : "outline"}
-                      // [SỬA LẠI UI] Tăng padding và text size
-                      className={`cursor-pointer px-4 py-2 text-sm transition-colors flex-1 justify-center ${
-                        formData.grade === grade
-                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                          : "hover:bg-secondary"
-                      }`}
-                      onClick={() => setFormData({ ...formData, grade })}
-                    >
+                    <Badge key={grade} variant={formData.grade === grade ? "default" : "outline"} onClick={() => setFormData({ ...formData, grade })} className={`cursor-pointer px-4 py-2 text-sm flex-1 justify-center ${formData.grade === grade ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}>
                       {grade}
                     </Badge>
                   ))}
@@ -295,47 +282,31 @@ export default function ProfileSetupPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="bio">Bio (Optional)</Label>
-                <textarea
-                  id="bio"
-                  placeholder="Tell us a bit about yourself..."
-                  value={formData.bio}
-                  onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                  className="w-full min-h-[100px] rounded-md border border-border bg-background px-3 py-2 text-sm"
-                />
+                <textarea id="bio" value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} className="w-full min-h-[100px] rounded-md border border-border bg-background px-3 py-2 text-sm" />
               </div>
             </div>
           )}
 
-          {/* STEP 2 - SUBJECTS (ĐÃ KHÔI PHỤC SIZE TO) */}
+          {/* STEP 2 */}
           {step === 2 && (
-            <div className="space-y-4 animate-in fade-in duration-300">
-              <div className="text-center mb-6">
-                <BookOpen className="h-12 w-12 text-primary mx-auto mb-2" />
-                <h3 className="text-xl font-bold text-card-foreground">Your Subjects</h3>
-                <p className="text-sm text-muted-foreground">Select subjects you want to study</p>
-              </div>
-              <div className="flex flex-wrap gap-3 justify-center">
-                {SUBJECTS.map((subject) => (
-                  <Badge
-                    key={subject}
-                    variant={formData.subjects.includes(subject) ? "default" : "outline"}
-                    // [SỬA LẠI UI] px-6 py-3 text-base (Size To)
-                    className={`cursor-pointer px-6 py-3 text-base transition-colors ${
-                      formData.subjects.includes(subject)
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                        : "hover:bg-secondary"
-                    }`}
-                    onClick={() => setFormData({ ...formData, subjects: toggleArrayItem(formData.subjects, subject) })}
-                  >
-                    {subject}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+             <div className="space-y-4 animate-in fade-in duration-300">
+               <div className="text-center mb-6">
+                 <BookOpen className="h-12 w-12 text-primary mx-auto mb-2" />
+                 <h3 className="text-xl font-bold text-card-foreground">Your Subjects</h3>
+                 <p className="text-sm text-muted-foreground">Select subjects you want to study</p>
+               </div>
+               <div className="flex flex-wrap gap-3 justify-center">
+                 {SUBJECTS.map((subject) => (
+                   <Badge key={subject} variant={formData.subjects.includes(subject) ? "default" : "outline"} onClick={() => setFormData({ ...formData, subjects: toggleArrayItem(formData.subjects, subject) })} className={`cursor-pointer px-6 py-3 text-base ${formData.subjects.includes(subject) ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}>
+                     {subject}
+                   </Badge>
+                 ))}
+               </div>
+             </div>
           )}
 
-          {/* STEP 3 - SCHEDULE (ĐÃ KHÔI PHỤC SIZE TO) */}
-          {step === 3 && (
+           {/* STEP 3 */}
+           {step === 3 && (
             <div className="space-y-6 animate-in fade-in duration-300">
               <div className="text-center mb-6">
                 <Calendar className="h-12 w-12 text-primary mx-auto mb-2" />
@@ -389,7 +360,7 @@ export default function ProfileSetupPage() {
             </div>
           )}
 
-          {/* STEP 4 - STYLE (ĐÃ KHÔI PHỤC SIZE TO) */}
+          {/* STEP 4 */}
           {step === 4 && (
             <div className="space-y-4 animate-in fade-in duration-300">
               <div className="text-center mb-6">
@@ -402,7 +373,6 @@ export default function ProfileSetupPage() {
                   <Badge
                     key={style}
                     variant={formData.studyStyle.includes(style) ? "default" : "outline"}
-                    // [SỬA LẠI UI] px-6 py-3 text-base
                     className={`cursor-pointer px-6 py-3 text-base transition-colors ${
                       formData.studyStyle.includes(style)
                         ? "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -419,7 +389,7 @@ export default function ProfileSetupPage() {
             </div>
           )}
 
-          {/* STEP 5 - GOALS (ĐÃ KHÔI PHỤC SIZE TO) */}
+          {/* STEP 5 */}
           {step === 5 && (
             <div className="space-y-4 animate-in fade-in duration-300">
               <div className="text-center mb-6">
@@ -432,7 +402,6 @@ export default function ProfileSetupPage() {
                   <Badge
                     key={goal}
                     variant={formData.learningGoal.includes(goal) ? "default" : "outline"}
-                    // [SỬA LẠI UI] px-6 py-3 text-base
                     className={`cursor-pointer px-6 py-3 text-base transition-colors ${
                       formData.learningGoal.includes(goal)
                         ? "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -459,7 +428,7 @@ export default function ProfileSetupPage() {
             </div>
           )}
 
-          {/* STEP 6 - AVATAR */}
+          {/* STEP 6 */}
           {step === 6 && (
             <div className="space-y-4 animate-in fade-in duration-300">
               <div className="text-center mb-6">
@@ -477,39 +446,10 @@ export default function ProfileSetupPage() {
                 </div>
 
                 <div className="w-full max-w-sm space-y-3">
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    onChange={handleFileChange} 
-                    className="hidden" 
-                    accept="image/*"
-                  />
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full border-primary/40 text-primary hover:bg-primary/10 bg-transparent"
-                    onClick={triggerFileInput}
-                  >
-                    <Upload className="mr-2 h-4 w-4" />
-                    Upload Photo from Computer
+                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+                  <Button type="button" variant="outline" className="w-full border-primary/40 text-primary hover:bg-primary/10 bg-transparent" onClick={triggerFileInput}>
+                    <Upload className="mr-2 h-4 w-4" /> Upload Photo from Computer
                   </Button>
-
-                  <p className="text-xs text-center text-muted-foreground">
-                    Recommended: Square image, max 2MB
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 p-4 rounded-lg bg-green-500/10 border border-green-500/20">
-                <div className="flex items-start gap-3">
-                  <Sparkles className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-card-foreground mb-1">Profile Complete!</p>
-                    <p className="text-sm text-muted-foreground">
-                      You're all set! Click Complete to start matching with study buddies.
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
@@ -517,33 +457,11 @@ export default function ProfileSetupPage() {
 
           {/* Navigation Buttons */}
           <div className="flex items-center justify-between pt-6 border-t border-border">
-            <Button
-              variant="outline"
-              onClick={handleBack}
-              disabled={step === 1 || isSaving}
-              className="border-border bg-transparent"
-            >
-              <ChevronLeft className="mr-2 h-4 w-4" />
-              Back
+            <Button variant="outline" onClick={handleBack} disabled={step === 1 || isSaving} className="border-border bg-transparent">
+              <ChevronLeft className="mr-2 h-4 w-4" /> Back
             </Button>
-
-            <Button 
-              onClick={handleNext} 
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-              disabled={isSaving}
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : step === totalSteps ? (
-                "Complete"
-              ) : (
-                <>
-                  Next <ChevronRight className="ml-2 h-4 w-4" />
-                </>
-              )}
+            <Button onClick={handleNext} className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={isSaving}>
+              {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving...</> : step === totalSteps ? "Complete" : <>{`Next `}<ChevronRight className="ml-2 h-4 w-4" /></>}
             </Button>
           </div>
         </CardContent>

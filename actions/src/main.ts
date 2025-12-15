@@ -1,28 +1,50 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ValidationPipe } from '@nestjs/common';
+import { json, urlencoded } from 'express';
+
+// 👉 THÊM 2 DÒNG NÀY (Để cấu hình thư mục ảnh)
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
+
+// Import các bộ lọc lỗi (Exception Filters) từ bản V1
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // 👉 SỬA DÒNG NÀY: Thêm <NestExpressApplication> để dùng được tính năng static assets
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  app.enableCors();
+  // 1. [V2] Tăng giới hạn payload để upload ảnh Base64 (50MB)
+  app.use(json({ limit: '50mb' }));
+  app.use(urlencoded({ extended: true, limit: '50mb' }));
+
+  // 2. [V1+V2] Cấu hình CORS
+  app.enableCors({
+    origin: ['http://localhost:3000', 'http://localhost:8888'], // Thêm domain frontend cho chắc chắn
+    credentials: true,
+  });
 
   // Enable global validation
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
+    transform: true, 
   }));
 
-  // Global exception filters
+  // 👉 THÊM ĐOẠN NÀY ĐỂ PUBLIC THƯ MỤC UPLOADS
+  // Giúp link http://localhost:3000/uploads/ten-anh.jpg hoạt động
+  app.useStaticAssets(join(process.cwd(), 'uploads'), {
+    prefix: '/uploads/',
+  });
+
+  // 4. [V1] Global Exception Filters
   app.useGlobalFilters(
-    new PrismaExceptionFilter(), // 1. Bắt lỗi Prisma (Database) trước tiên
-    new HttpExceptionFilter(),   // 2. Bắt lỗi HTTP (400, 401, 403...)
-    new AllExceptionsFilter(),   // 3. Bắt tất cả lỗi còn lại (Lỗi hệ thống/Code crash)
+   new PrismaExceptionFilter(),
+   new HttpExceptionFilter(),
+   new AllExceptionsFilter(),
   );
 
   // Use DocumentBuilder to create a new Swagger document configuration
@@ -45,8 +67,15 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('docs', app, document); 
 
-  SwaggerModule.setup('docs', app, document);
-  await app.listen(8888);
+  // 6. [V2] Cấu hình Port
+  const configService = app.get(ConfigService);
+  const port = configService.get<number>('PORT') || 8888; 
+
+  await app.listen(port);
+  
+  console.log(`🚀 Application is running on: http://localhost:${port}`);
+  console.log(`📄 Swagger Docs is available at: http://localhost:${port}/docs`);
 }
 bootstrap();
