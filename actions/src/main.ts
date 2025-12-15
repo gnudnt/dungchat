@@ -24,7 +24,7 @@ async function bootstrap() {
 
   // 2. [V1+V2] Cấu hình CORS
   app.enableCors({
-    origin: ['http://localhost:3000', 'http://localhost:8888'], // Thêm domain frontend cho chắc chắn
+    origin: ['http://localhost:3001', 'http://localhost:8888'], // Thêm domain frontend cho chắc chắn
     credentials: true,
   });
 

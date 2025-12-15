@@ -5,7 +5,7 @@ import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { MailerService } from '@nestjs-modules/mailer';
-import { v4 as uuidv4 } from 'uuid'; 
+import { v4 as uuidv4 } from 'uuid';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RoleName } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -17,7 +17,7 @@ export class AuthService {
     private jwtService: JwtService,
     private mailerService: MailerService,
     private prisma: PrismaService,
-  ) {}
+  ) { }
 
   // ==============================
   // 1. ĐĂNG KÝ (REGISTER)
@@ -28,12 +28,12 @@ export class AuthService {
     if (existingUser) throw new BadRequestException('Email đã tồn tại');
 
     // 2. Check Role
-    const roleUser = await this.prisma.role.findFirst({ where: { name: "MODERATOR" } });
+    const roleUser = await this.prisma.role.findFirst({ where: { name: "USER" } });
     if (!roleUser) throw new BadRequestException('Lỗi hệ thống: Chưa có Role USER');
 
     // 3. Hash Pass
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
-    
+
     // 4. Create User
     const newUser = await this.prisma.user.create({
       data: {
@@ -51,33 +51,35 @@ export class AuthService {
           }
         }
       },
-      include: { profile: true } 
+      include: { profile: true }
     }) as any;
-
+    console.log("user", newUser)
     // 5. Create Token & Send Mail
     const verificationToken = uuidv4();
-    await this.usersService.createVerifyCode(newUser.id, verificationToken, 'REGISTER');
+    console.log("verificationToken", verificationToken)
+    await this.usersService.createVerifyCode(existingUser.id, verificationToken, 'REGISTER');
 
-    const verifyLink = `http://localhost:3000/verify-email?token=${verificationToken}`;
+    const verifyLink = `http://localhost:3001/verify-email?token=${verificationToken}`;
+    console.log("verifyLink", verifyLink)
     const fullName = registerDto.fullName || newUser.profile?.username || 'Student';
-
+    console.log("fullName", fullName)
     // 👉 EMAIL GIAO DIỆN ĐEN - VÀNG (Chuẩn ảnh 1)
     await this.mailerService.sendMail({
-      to: newUser.email,
+      to: existingUser.email,
       subject: 'Verify your email for Study Buddy Match',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9f9f9; padding: 20px;">
           <div style="background-color: #000000; padding: 20px; text-align: center; border-top-left-radius: 8px; border-top-right-radius: 8px;">
             <h2 style="color: #f1c40f; margin: 0; font-weight: bold;">Study Buddy Match</h2>
           </div>
-          
+
           <div style="background-color: #ffffff; padding: 40px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; color: #333;">
             <h2 style="margin-top: 0; color: #000;">Hello ${fullName}! 👋</h2>
-            
+
             <p style="color: #555; line-height: 1.6;">
               Thank you for joining <strong>Study Buddy Match</strong>. We are excited to have you on board! You are just one step away from finding your perfect study partner.
             </p>
-            
+
             <p style="color: #555; line-height: 1.6;">
               To ensure the security of your account and access all features, please verify your email address by clicking the button below:
             </p>
@@ -87,17 +89,17 @@ export class AuthService {
                 Verify My Email
               </a>
             </div>
-            
+
             <div style="border-top: 1px solid #eee; margin-top: 30px; padding-top: 20px; font-size: 14px; color: #777;">
               <p>If the button above doesn't work, please click here:<br>
               <a href="${verifyLink}" style="color: #007bff; text-decoration: none;">Welcome to Study Buddy Match</a></p>
-              
+
               <p style="margin-top: 20px; font-size: 12px; color: #999;">
                 If you didn't create an account with Study Buddy Match, you can safely ignore this email.
               </p>
             </div>
           </div>
-          
+
           <div style="text-align: center; margin-top: 20px; color: #888; font-size: 12px;">
             &copy; ${new Date().getFullYear()} Study Buddy Match Inc. All rights reserved.<br>
             Sent with ❤️ for better learning.
@@ -115,7 +117,7 @@ export class AuthService {
   async verifyEmail(token: string) {
     const record = await this.usersService.findValidVerifyCode(token, 'REGISTER');
     if (!record) throw new BadRequestException('Mã xác thực không hợp lệ hoặc đã hết hạn');
-    
+
     await this.usersService.markEmailAsVerified(record.userId, record.id);
     return { message: 'Xác thực email thành công! Bây giờ bạn có thể đăng nhập.' };
   }
@@ -142,15 +144,15 @@ export class AuthService {
     // --- NẾU MẬT KHẨU SAI ---
     if (!isMatch) {
       const newAttempts = (user.failedLoginAttempts || 0) + 1;
-      
+
       // Nếu sai đủ 5 lần -> Khóa 5 phút
       if (newAttempts >= 5) {
         const lockTime = new Date();
         lockTime.setMinutes(lockTime.getMinutes() + 5); // Cộng thêm 5 phút
-        
+
         await this.usersService.updateFailedLogin(user.id, newAttempts, lockTime);
         throw new UnauthorizedException('Bạn đã nhập sai quá 5 lần. Tài khoản bị khóa 5 phút.');
-      } 
+      }
       // Nếu chưa đủ 5 lần -> Thông báo số lần còn lại
       else {
         await this.usersService.updateFailedLogin(user.id, newAttempts, null);
@@ -164,12 +166,12 @@ export class AuthService {
       await this.usersService.resetLoginAttempts(user.id);
     }
 
-    const payload = { 
-      sub: user.id, 
-      email: user.email, 
-      role: user.role?.name || 'USER' 
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role?.name || 'USER'
     };
-    
+
     const displayName = user.profile?.username || user.email.split('@')[0];
 
     return {
@@ -193,7 +195,7 @@ export class AuthService {
 
     const resetToken = Math.floor(1000 + Math.random() * 9000).toString();
     const expiryDate = new Date();
-    expiryDate.setMinutes(expiryDate.getMinutes() + 10); 
+    expiryDate.setMinutes(expiryDate.getMinutes() + 10);
 
     await this.usersService.updateResetToken(email, resetToken, expiryDate);
 
