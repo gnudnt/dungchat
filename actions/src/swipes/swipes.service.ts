@@ -16,7 +16,7 @@ export class SwipesService {
     private readonly prisma: PrismaService,
     @Inject(forwardRef(() => MatchesService))
     private readonly matchesService: MatchesService,
-  ) {}
+  ) { }
 
   /**
    * Tạo một swipe mới
@@ -34,7 +34,7 @@ export class SwipesService {
 
     // Kiểm tra target user có tồn tại không
     const targetUser = await this.prisma.user.findUnique({
-      where: { usersId: targetId },
+      where: { id: targetId },
     });
 
     if (!targetUser) {
@@ -42,7 +42,7 @@ export class SwipesService {
     }
 
     // Kiểm tra đã swipe user này chưa
-    const existingSwipe = await this.prisma.swipeQuet.findUnique({
+    const existingSwipe = await this.prisma.swipe.findUnique({
       where: {
         swiperId_targetId: {
           swiperId,
@@ -56,11 +56,12 @@ export class SwipesService {
     }
 
     // Tạo swipe mới
-    const swipe = await this.prisma.swipeQuet.create({
+    const swipe = await this.prisma.swipe.create({
       data: {
         swiperId,
         targetId,
-        like,
+        isLike: like
+        // like,
       },
       include: {
         target: {
@@ -73,7 +74,7 @@ export class SwipesService {
 
     // Kiểm tra mutual match (nếu like = true)
     if (like) {
-      const mutualSwipe = await this.prisma.swipeQuet.findUnique({
+      const mutualSwipe = await this.prisma.swipe.findUnique({
         where: {
           swiperId_targetId: {
             swiperId: targetId,
@@ -83,14 +84,14 @@ export class SwipesService {
       });
 
       // Nếu cả 2 đều like nhau -> có match
-      if (mutualSwipe?.like) {
+      if (mutualSwipe?.isLike) {
         // Tạo match record
         try {
           const match = await this.matchesService.createMatch(
             swiperId,
             targetId,
-            swipe.swipeId,
-            mutualSwipe.swipeId,
+            swipe.swiperId,
+            mutualSwipe.swiperId,
           );
 
           return {
@@ -130,7 +131,7 @@ export class SwipesService {
    * @returns Danh sách swipes
    */
   async findAll(swiperId: string) {
-    return this.prisma.swipeQuet.findMany({
+    return this.prisma.swipe.findMany({
       where: {
         swiperId,
       },
@@ -163,7 +164,7 @@ export class SwipesService {
    */
   async findTargets(swiperId: string, limit: number = 10) {
     // Lấy danh sách IDs đã swipe
-    const swipedUsers = await this.prisma.swipeQuet.findMany({
+    const swipedUsers = await this.prisma.swipe.findMany({
       where: {
         swiperId,
       },
@@ -187,12 +188,12 @@ export class SwipesService {
       where: {
         AND: [
           {
-            usersId: {
+            id: {
               notIn: excludeIds,
             },
           },
           {
-            active: true,
+            isActive: true,
           },
           {
             profile: {
@@ -229,9 +230,9 @@ export class SwipesService {
    * @returns Chi tiết swipe
    */
   async findOne(swipeId: string) {
-    const swipe = await this.prisma.swipeQuet.findUnique({
+    const swipe = await this.prisma.swipe.findUnique({
       where: {
-        swipeId,
+        id: swipeId,
       },
       include: {
         swiper: {
@@ -277,9 +278,9 @@ export class SwipesService {
    * @returns Swipe đã xóa
    */
   async remove(swipeId: string, swiperId: string) {
-    const swipe = await this.prisma.swipeQuet.findUnique({
+    const swipe = await this.prisma.swipe.findUnique({
       where: {
-        swipeId,
+        id: swipeId,
       },
     });
 
@@ -291,9 +292,9 @@ export class SwipesService {
       throw new BadRequestException('Không có quyền xóa swipe này');
     }
 
-    return this.prisma.swipeQuet.delete({
+    return this.prisma.swipe.delete({
       where: {
-        swipeId,
+        id: swipeId,
       },
     });
   }

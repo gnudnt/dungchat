@@ -94,7 +94,7 @@ export class UsersService {
   }
 
   async findByEmail(email: string): Promise<User | null> { return this.prisma.user.findUnique({ where: { email }, include: { role: true, profile: true } }); }
-  async findRoleByName(name: RoleName) { return this.prisma.role.findUnique({ where: { name } }); }
+  async findRoleByName(name: RoleName) { return this.prisma.role.findFirst({ where: { name } }); }
 
   // =========================================================
   // 2. UPDATE PROFILE (WRITE) - ĐÃ FIX LOGIC CHỌN MÔN

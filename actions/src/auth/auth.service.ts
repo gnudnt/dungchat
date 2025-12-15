@@ -28,7 +28,7 @@ export class AuthService {
     if (existingUser) throw new BadRequestException('Email đã tồn tại');
 
     // 2. Check Role
-    const roleUser = await this.prisma.role.findUnique({ where: { name: RoleName.USER } });
+    const roleUser = await this.prisma.role.findFirst({ where: { name: "MODERATOR" } });
     if (!roleUser) throw new BadRequestException('Lỗi hệ thống: Chưa có Role USER');
 
     // 3. Hash Pass

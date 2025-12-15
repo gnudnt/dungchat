@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class MatchesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /**
    * Tạo match khi có mutual swipe (cả 2 đều like nhau)
@@ -60,8 +60,8 @@ export class MatchesService {
         user2Id: user2,
         swipe1Id: swipe1,
         swipe2Id: swipe2,
-        status: 'active',
-        matchAt: new Date(),
+        status: "ACTIVE"
+        // matchAt,
       },
       include: {
         user1: {
@@ -82,7 +82,7 @@ export class MatchesService {
 
     // Tạo notification cho cả hai user khi match thành công
     await this.createMatchNotifications({
-      matchId: match.matchId,
+      matchId: match.id,
       requestId: connectionRequest.requestId,
       user1Id: user1,
       user2Id: user2,
@@ -125,27 +125,27 @@ export class MatchesService {
     user2Id: string;
   }) {
     const { matchId, requestId, user1Id, user2Id } = params;
-
+    console.log(matchId, requestId, user1Id, user2Id)
     // Không để việc tạo notification chặn luồng match chính
     try {
-      await this.prisma.notification.createMany({
-        data: [
-          {
-            userId: user1Id,
-            notice: 'Bạn đã match!',
-            type: 'MATCH',
-            matchId,
-            requestId,
-          },
-          {
-            userId: user2Id,
-            notice: 'Bạn đã match!',
-            type: 'MATCH',
-            matchId,
-            requestId,
-          },
-        ],
-      });
+      // await this.prisma.notification.createMany({
+      //   data: [
+      //     {
+      //       userId: user1Id,
+      //       notice: 'Bạn đã match!',
+      //       type: 'MATCH',
+      //       matchId,
+      //       requestId,
+      //     },
+      //     {
+      //       userId: user2Id,
+      //       notice: 'Bạn đã match!',
+      //       type: 'MATCH',
+      //       matchId,
+      //       requestId,
+      //     },
+      //   ],
+      // });
     } catch (error) {
       // Nuốt lỗi để không làm fail transaction chính; có thể log nếu cần
       // console.error('Failed to create match notifications', error);
@@ -164,7 +164,7 @@ export class MatchesService {
           { user1Id: userId },
           { user2Id: userId },
         ],
-        status: 'active',
+        status: "ACTIVE",
       },
       include: {
         user1: {
@@ -182,7 +182,7 @@ export class MatchesService {
         request: true,
       },
       orderBy: {
-        matchAt: 'desc',
+        createdAt: 'desc',
       },
     });
   }
@@ -195,7 +195,7 @@ export class MatchesService {
   async findOne(matchId: string) {
     const match = await this.prisma.match.findUnique({
       where: {
-        matchId,
+        id: matchId,
       },
       include: {
         user1: {
@@ -265,7 +265,7 @@ export class MatchesService {
   async endMatch(matchId: string, userId: string) {
     const match = await this.prisma.match.findUnique({
       where: {
-        matchId,
+        id: matchId,
       },
     });
 
@@ -280,10 +280,10 @@ export class MatchesService {
 
     return this.prisma.match.update({
       where: {
-        matchId,
+        id: matchId,
       },
       data: {
-        status: 'ended',
+        status: "UNMATCHED",
         endAt: new Date(),
       },
     });

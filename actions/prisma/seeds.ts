@@ -27,16 +27,16 @@ function randomItems<T>(array: T[], count: number): T[] {
 }
 
 async function clearData() {
-  const tablenames = await prisma.$queryRaw<
-    Array<{ tablename: string }>
-  >`SELECT tablename FROM pg_tables WHERE schemaname='public'`;
+  // const tablenames = await prisma.$queryRaw<
+  //   Array<{ tablename: string }>
+  // >`SELECT tablename FROM pg_tables WHERE schemaname='public'`;
 
   // Tạo Role USER
-  await prisma.role.upsert({
-    where: { name: RoleName.USER },
-    update: {},
-    create: { name: RoleName.USER },
-  });
+  // await prisma.role.upsert({
+  //   where: { name: "USER" },
+  //   update: {},
+  //   create: { name: "USER" },
+  // });
 
   // try {
   //   await prisma.$executeRawUnsafe(
@@ -52,15 +52,16 @@ async function seedTags() {
   console.log('🌱 Đang seed các tag tables...');
 
   // Seed Roles
+
   const userRole = await prisma.role.create({
     data: {
-      name: RoleName.USER,
+      name: 'USER',
     },
   });
 
   const adminRole = await prisma.role.create({
     data: {
-      name: RoleName.ADMIN,
+      name: "ADMIN",
     },
   });
 
