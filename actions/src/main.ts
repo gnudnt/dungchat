@@ -24,14 +24,14 @@ async function bootstrap() {
 
   // 2. [V1+V2] Cấu hình CORS
   app.enableCors({
-    origin: ['http://localhost:3001', 'http://localhost:8888'], // Thêm domain frontend cho chắc chắn
+    origin: ['http://localhost:3000', 'http://localhost:8888'], // Thêm domain frontend cho chắc chắn
     credentials: true,
   });
 
   // Enable global validation
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
-    transform: true, 
+    transform: true,
   }));
 
   // 👉 THÊM ĐOẠN NÀY ĐỂ PUBLIC THƯ MỤC UPLOADS
@@ -41,11 +41,11 @@ async function bootstrap() {
   });
 
   // 4. [V1] Global Exception Filters
-  app.useGlobalFilters(
-   new PrismaExceptionFilter(),
-   new HttpExceptionFilter(),
-   new AllExceptionsFilter(),
-  );
+  // app.useGlobalFilters(
+  //   new PrismaExceptionFilter(),
+  //   new HttpExceptionFilter(),
+  //   new AllExceptionsFilter(),
+  // );
 
   // Use DocumentBuilder to create a new Swagger document configuration
   const config = new DocumentBuilder()
@@ -67,14 +67,14 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document); 
+  SwaggerModule.setup('docs', app, document);
 
   // 6. [V2] Cấu hình Port
   const configService = app.get(ConfigService);
-  const port = configService.get<number>('PORT') || 8888; 
+  const port = configService.get<number>('PORT') || 8888;
 
   await app.listen(port);
-  
+
   console.log(`🚀 Application is running on: http://localhost:${port}`);
   console.log(`📄 Swagger Docs is available at: http://localhost:${port}/docs`);
 }

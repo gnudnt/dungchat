@@ -57,15 +57,15 @@ export class AuthService {
     // 5. Create Token & Send Mail
     const verificationToken = uuidv4();
     console.log("verificationToken", verificationToken)
-    await this.usersService.createVerifyCode(existingUser.id, verificationToken, 'REGISTER');
+    await this.usersService.createVerifyCode(newUser.id, verificationToken, 'REGISTER');
 
-    const verifyLink = `http://localhost:3001/verify-email?token=${verificationToken}`;
+    const verifyLink = `http://localhost:3000/verify-email?token=${verificationToken}`;
     console.log("verifyLink", verifyLink)
     const fullName = registerDto.fullName || newUser.profile?.username || 'Student';
     console.log("fullName", fullName)
     // 👉 EMAIL GIAO DIỆN ĐEN - VÀNG (Chuẩn ảnh 1)
     await this.mailerService.sendMail({
-      to: existingUser.email,
+      to: newUser.email,
       subject: 'Verify your email for Study Buddy Match',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9f9f9; padding: 20px;">
