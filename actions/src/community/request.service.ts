@@ -4,14 +4,23 @@ import { CreateConnectionRequestDto } from './dto/create-connection-request.dto'
 
 @Injectable()
 export class RequestService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
-  async sendConnectionRequest(senderId: number, receiverId: number) {
+  async sendConnectionRequest(createRequestDto: CreateConnectionRequestDto) {
+    // Validate postId exists
+    const post = await this.prisma.communityPost.findUnique({
+      where: { id: createRequestDto.postId },
+    });
+
+    if (!post) {
+      throw new BadRequestException('Post not found');
+    }
+
     const existingRequest = await this.prisma.connectionRequest.findFirst({
       where: {
         OR: [
-          { senderId, receiverId },
-          { senderId: receiverId, receiverId: senderId }
+          { fromUserId: createRequestDto.fromUserId, toUserId: createRequestDto.toUserId },
+          { fromUserId: createRequestDto.toUserId, toUserId: createRequestDto.fromUserId }
         ],
         status: 'PENDING'
       }
@@ -21,21 +30,23 @@ export class RequestService {
       throw new BadRequestException('Connection request already exists');
     }
 
-
     return this.prisma.connectionRequest.create({
       data: {
-        senderId,
-        receiverId,
+        postId: createRequestDto.postId,
+        fromUserId: createRequestDto.fromUserId,
+        toUserId: createRequestDto.toUserId,
+        message: createRequestDto.message,
         status: 'PENDING'
       },
       include: {
-        from: true,
-        to: true
+        fromUser: true,
+        toUser: true,
+        post: true
       }
     });
   }
 
-  async handleConnectionRequest(requestId: number, status: 'ACCEPTED' | 'REJECTED') {
+  async handleConnectionRequest(requestId: string, status: 'ACCEPTED' | 'REJECTED') {
     const request = await this.prisma.connectionRequest.findUnique({
       where: { id: requestId }
     });
@@ -48,13 +59,16 @@ export class RequestService {
       throw new BadRequestException('Request has already been processed');
     }
 
-   
     return this.prisma.connectionRequest.update({
       where: { id: requestId },
-      data: { status },
+      data: {
+        status,
+        acceptedAt: status === 'ACCEPTED' ? new Date() : null
+      },
       include: {
-        sender: true,
-        receiver: true
+        fromUser: true,
+        toUser: true,
+        post: true
       }
     });
   }
@@ -62,39 +76,42 @@ export class RequestService {
   async findAllRequests() {
     return this.prisma.connectionRequest.findMany({
       include: {
-        sender: true,
-        receiver: true
+        fromUser: true,
+        toUser: true,
+        post: true
       }
     });
   }
 
-  async findRequestById(id: number) {
+  async findRequestById(requestId: string) {
     const request = await this.prisma.connectionRequest.findUnique({
-      where: { id },
+      where: { id: requestId },
       include: {
-        sender: true,
-        receiver: true
+        fromUser: true,
+        toUser: true,
+        post: true
       }
     });
 
     if (!request) {
-      throw new NotFoundException(`Connection request #${id} not found`);
+      throw new NotFoundException(`Connection request #${requestId} not found`);
     }
 
     return request;
   }
 
-  async findRequestsByUserId(userId: number) {
+  async findRequestsByUserId(userId: string) {
     return this.prisma.connectionRequest.findMany({
       where: {
         OR: [
-          { senderId: userId },
-          { receiverId: userId }
+          { fromUserId: userId },
+          { toUserId: userId }
         ]
       },
       include: {
-        sender: true,
-        receiver: true
+        fromUser: true,
+        toUser: true,
+        post: true
       }
     });
   }
