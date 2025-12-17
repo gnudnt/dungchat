@@ -104,7 +104,7 @@ export class MatchesService {
       postId: null,
       fromUserId: user1Id,
       toUserId: user2Id,
-      status: 'accepted', // Swipe match được coi là accepted ngay
+      status: "ACCEPTED", // Swipe match được coi là accepted ngay
       acceptedAt: new Date(),
       message: 'Matched via swipe',
     };
