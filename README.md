@@ -11,6 +11,92 @@
 
 Dự án này là Backend API được xây dựng bằng **NestJS**, cung cấp logic nghiệp vụ cho ứng dụng tìm bạn học (Study Partner). Hệ thống bao gồm: Authentication, Quản lý Profile, Thuật toán Matching (Vuốt trái/phải), Chat thời gian thực và Video Call đa nền tảng.
 
+## Kiến trúc 
+
+```mermaid 
+graph LR
+    %% ========== CLIENT ==========
+    User((👤 User))
+
+    subgraph Client["🌐 Web / Mobile Client"]
+        WebUI[🖥️ Web UI<br/>React / Next.js]
+        MobileUI[📱 Mobile App<br/>Flutter / RN]
+    end
+
+    %% ========== CORE BACKEND ==========
+    subgraph Core["🧠 Core Backend (NestJS API)"]
+        Auth[🔐 Auth Service<br/>JWT]
+        UserSvc[👤 User / Profile Service]
+        MatchSvc[❤️ Matching Engine]
+        AdminSvc[🛠️ Admin / Resource / Quiz]
+        NotifySvc[🔔 Notification Service]
+    end
+
+    %% ========== REALTIME SERVICES ==========
+    subgraph Realtime["⚡ Realtime Services"]
+        ChatSvc[💬 Chat Service<br/>Socket.io]
+        VideoSvc[🎥 Video Call Service]
+    end
+
+    %% ========== DATA LAYER ==========
+    subgraph Data["🗄️ Data Layer"]
+        PG[(🐘 PostgreSQL<br/>Users / Matches)]
+        Mongo[(🍃 MongoDB<br/>Messages)]
+        Redis[(⚡ Redis<br/>Presence / Cache)]
+    end
+
+    %% ========== EXTERNAL ==========
+    subgraph External["☁️ External Services"]
+        WebRTC[📡 WebRTC<br/>P2P Media]
+        Agora[🎦 Agora / Twilio]
+        GoogleMeet[📆 Google Meet API]
+        Firebase[📲 Firebase / OneSignal]
+        AI[🤖 OpenAI / Gemini]
+    end
+
+    %% ========== CONNECTION FLOW ==========
+    User --> WebUI
+    User --> MobileUI
+
+    %% Core API
+    WebUI -->|HTTPS| Auth
+    WebUI -->|HTTPS| UserSvc
+    WebUI -->|HTTPS| MatchSvc
+    WebUI -->|HTTPS| AdminSvc
+
+    MobileUI -->|HTTPS| Auth
+    MobileUI -->|HTTPS| UserSvc
+    MobileUI -->|HTTPS| MatchSvc
+
+    %% Realtime Direct Connections
+    WebUI -->|Socket.io| ChatSvc
+    MobileUI -->|Socket.io| ChatSvc
+
+    WebUI -->|Signaling| VideoSvc
+    MobileUI -->|Signaling| VideoSvc
+
+    %% Core to Data
+    Auth --> PG
+    UserSvc --> PG
+    MatchSvc --> PG
+    AdminSvc --> PG
+
+    ChatSvc --> Mongo
+    ChatSvc --> Redis
+
+    VideoSvc --> Redis
+
+    %% External Integrations
+    VideoSvc --> WebRTC
+    VideoSvc --> Agora
+    VideoSvc --> GoogleMeet
+
+    NotifySvc --> Firebase
+    AdminSvc --> AI
+
+
+```
+
 ## 🧩 Luồng hoạt động (User Flow)
 
 ```mermaid
