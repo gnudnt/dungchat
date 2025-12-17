@@ -4,13 +4,15 @@ import { AuthService } from './auth.service';
 import { UsersModule } from '../users/users.module';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { PassportModule } from '@nestjs/passport'; // Import Passport
-import { JwtStrategy } from './strategies/jwt.strategy'; // Import Strategy vừa tạo
+import { PassportModule } from '@nestjs/passport';
+import { JwtStrategy } from './strategies/jwt.strategy';
+import { PrismaModule } from '../../prisma/prisma.module'; // 👈 1. Import module này
 
 @Module({
   imports: [
+    PrismaModule, // 👈 2. Bắt buộc phải thêm vào đây để AuthService dùng được DB
     UsersModule,
-    PassportModule, // Đăng ký Passport
+    PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -22,6 +24,6 @@ import { JwtStrategy } from './strategies/jwt.strategy'; // Import Strategy vừ
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy], // Thêm JwtStrategy vào providers
+  providers: [AuthService, JwtStrategy],
 })
 export class AuthModule {}

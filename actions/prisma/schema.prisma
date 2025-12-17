@@ -74,7 +74,7 @@ enum ContentType {
 
 model Role {
   id        String   @id @default(uuid()) @map("role_id") @db.Uuid
-  name      RoleName @unique @map("role_name")
+  name      RoleName @default(USER)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp
 
@@ -84,14 +84,17 @@ model Role {
 }
 
 model User {
-  id              String    @id @default(uuid()) @map("user_id") @db.Uuid
-  email           String    @unique @db.VarChar(255)
-  password        String    @db.VarChar(255)
-  isActive        Boolean   @default(true) @map("active")
-  roleId          String    @map("role_id") @db.Uuid
-  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamp
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamp
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  id                  String    @id @default(uuid()) @map("user_id") @db.Uuid
+  email               String    @unique @db.VarChar(255)
+  password            String    @db.VarChar(255)
+  isActive            Boolean   @default(true) @map("active")
+  roleId              String    @map("role_id") @db.Uuid
+  emailVerifiedAt     DateTime? @map("email_verified_at") @db.Timestamp
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  // Thêm ngày 14/12/2025
+  failedLoginAttempts Int       @default(0) // Đếm số lần sai
+  lockUntil           DateTime? // Thời gian được mở khóa
 
   // Relations: Auth & Profile
   role        Role         @relation(fields: [roleId], references: [id])
@@ -105,11 +108,11 @@ model User {
   matchesAsUser1 Match[] @relation("MatchUser1")
   matchesAsUser2 Match[] @relation("MatchUser2")
 
-  messagesSent   Message[] @relation("MessageSender")
-  
-  callsInitiated Call[]    @relation("Caller")
-  callsReceived  Call[]    @relation("Recipient")
-  callsEnded     Call[]    @relation("CallEnder")
+  messagesSent Message[] @relation("MessageSender")
+
+  callsInitiated Call[] @relation("Caller")
+  callsReceived  Call[] @relation("Recipient")
+  callsEnded     Call[] @relation("CallEnder")
 
   // Relations: Community
   posts      CommunityPost[] @relation("PostAuthor")
@@ -138,7 +141,7 @@ model VerifyCode {
   id        String    @id @default(uuid()) @map("verify_code_id") @db.Uuid
   userId    String    @map("user_id") @db.Uuid
   type      String    @db.VarChar(50) // e.g., "REGISTER", "RESET_PASSWORD"
-  code      String    @db.VarChar(10)
+  code      String    @db.VarChar(255) ////// mới sủa ở đây 14/12/2025
   usedAt    DateTime? @map("used_at") @db.Timestamp
   expiredAt DateTime  @map("expired_at") @db.Timestamp
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
@@ -231,17 +234,17 @@ model TagStudyTime {
 // ==============================
 
 model Profile {
-  id                String   @id @default(uuid()) @map("profile_id") @db.Uuid
-  userId            String   @unique @map("user_id") @db.Uuid
-  usernameCode      String   @unique @map("username_code") @db.VarChar(50)
-  username          String   @map("username") @db.VarChar(255)
-  avatarUrl         String?  @map("avatar_url") @db.VarChar(255)
-  profilePictureUrl String?  @map("profile_picture_url") @db.VarChar(255)
-  gender            Gender   @default(PREFER_NOT_TO_SAY)
-  birthday          DateTime @db.Date
-  bio               String?  @db.Text
-  school            String?  @db.VarChar(255)
-  achievement       String?  @db.Text
+  id                String    @id @default(uuid()) @map("profile_id") @db.Uuid
+  userId            String    @unique @map("user_id") @db.Uuid
+  usernameCode      String    @unique @map("username_code") @db.VarChar(50)
+  username          String    @map("username") @db.VarChar(255)
+  avatarUrl         String? //@map("avatar_url") @db.VarChar(255)
+  profilePictureUrl String?   @map("profile_picture_url") @db.VarChar(255)
+  gender            Gender    @default(PREFER_NOT_TO_SAY)
+  birthday          DateTime? @db.Date /// mới thêm ? vào 14/12/2025
+  bio               String?   @db.Text
+  school            String?   @db.VarChar(255)
+  achievement       String?   @db.Text
 
   // Tags Foreign Keys
   tagLevelId        String  @map("tag_level_id") @db.Uuid
@@ -252,8 +255,8 @@ model Profile {
   tagGenderId       String? @map("tag_gender_id") @db.Uuid
   tagStudyStyleId   String? @map("tag_studystyle_id") @db.Uuid
 
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp
 
   // Relations
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -273,12 +276,12 @@ model Profile {
 // ==============================
 
 model Swipe {
-  id        String    @id @default(uuid()) @map("swipe_id") @db.Uuid
-  swiperId  String    @map("swiper_id") @db.Uuid
-  targetId  String    @map("target_id") @db.Uuid
-  isLike    Boolean   @map("is_like")
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  id        String   @id @default(uuid()) @map("swipe_id") @db.Uuid
+  swiperId  String   @map("swiper_id") @db.Uuid
+  targetId  String   @map("target_id") @db.Uuid
+  isLike    Boolean  @map("is_like")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp
 
   swiper User @relation("Swiper", fields: [swiperId], references: [id], onDelete: Cascade)
   target User @relation("Target", fields: [targetId], references: [id], onDelete: Cascade)
@@ -296,20 +299,20 @@ model Match {
   user1Id   String      @map("user1_id") @db.Uuid
   user2Id   String      @map("user2_id") @db.Uuid
   status    MatchStatus @default(ACTIVE)
-  
-  swipe1Id  String?     @map("swipe1_id") @db.Uuid
-  swipe2Id  String?     @map("swipe2_id") @db.Uuid
-  
+
+  swipe1Id String? @map("swipe1_id") @db.Uuid
+  swipe2Id String? @map("swipe2_id") @db.Uuid
+
   matchedAt DateTime  @default(now()) @map("matched_at") @db.Timestamp
   endAt     DateTime? @map("end_at") @db.Timestamp
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamp
 
-  request ConnectionRequest? @relation(fields: [requestId], references: [id])
-  user1   User              @relation("MatchUser1", fields: [user1Id], references: [id], onDelete: Cascade)
-  user2   User              @relation("MatchUser2", fields: [user2Id], references: [id], onDelete: Cascade)
-  swipe1  Swipe?            @relation("MatchSwipe1", fields: [swipe1Id], references: [id])
-  swipe2  Swipe?            @relation("MatchSwipe2", fields: [swipe2Id], references: [id])
+  request ConnectionRequest? @relation(fields: [requestId], references: [requestId])
+  user1   User               @relation("MatchUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2   User               @relation("MatchUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  swipe1  Swipe?             @relation("MatchSwipe1", fields: [swipe1Id], references: [id])
+  swipe2  Swipe?             @relation("MatchSwipe2", fields: [swipe2Id], references: [id])
 
   conversations Conversation[]
   notifications Notification[]
@@ -323,14 +326,14 @@ model Match {
 // ==============================
 
 model Conversation {
-  id             String    @id @default(uuid()) @map("conversation_id") @db.Uuid
-  matchId        String    @map("match_id") @db.Uuid
-  status         String    @default("OPEN") @db.VarChar(50)
-  endAt          DateTime? @map("end_at") @db.Timestamp
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamp
-  
-  lastMessageId  String?   @unique @map("last_message_id") @db.Uuid
-  lastMessageAt  DateTime? @map("last_message_at") @db.Timestamp
+  id        String    @id @default(uuid()) @map("conversation_id") @db.Uuid
+  matchId   String    @map("match_id") @db.Uuid
+  status    String    @default("OPEN") @db.VarChar(50)
+  endAt     DateTime? @map("end_at") @db.Timestamp
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
+
+  lastMessageId String?   @unique @map("last_message_id") @db.Uuid
+  lastMessageAt DateTime? @map("last_message_at") @db.Timestamp
 
   match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
   lastMessage Message? @relation("LastMessage", fields: [lastMessageId], references: [id])
@@ -342,22 +345,22 @@ model Conversation {
 }
 
 model Message {
-  id             String      @id @default(uuid()) @map("message_id") @db.Uuid
-  senderId       String      @map("sender_id") @db.Uuid
-  conversationId String      @map("conversation_id") @db.Uuid
-  callId         String?     @map("call_id") @db.Uuid
-  
-  type           ContentType @default(TEXT)
-  text           String?     @db.Text
-  fileName       String?     @map("file_name") @db.VarChar(255)
-  
-  replyToId      String?     @map("reply_to_id") @db.Uuid
-  isDeleted      Boolean     @default(false) @map("is_deleted")
-  
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamp
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamp
-  readAt         DateTime? @map("read_at") @db.Timestamp
-  editedAt       DateTime? @map("edited_at") @db.Timestamp
+  id             String  @id @default(uuid()) @map("message_id") @db.Uuid
+  senderId       String  @map("sender_id") @db.Uuid
+  conversationId String  @map("conversation_id") @db.Uuid
+  callId         String? @map("call_id") @db.Uuid
+
+  type     ContentType @default(TEXT)
+  text     String?     @db.Text
+  fileName String?     @map("file_name") @db.VarChar(255)
+
+  replyToId String? @map("reply_to_id") @db.Uuid
+  isDeleted Boolean @default(false) @map("is_deleted")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  readAt    DateTime? @map("read_at") @db.Timestamp
+  editedAt  DateTime? @map("edited_at") @db.Timestamp
 
   sender       User         @relation("MessageSender", fields: [senderId], references: [id])
   conversation Conversation @relation("ConversationMessages", fields: [conversationId], references: [id], onDelete: Cascade)
@@ -377,14 +380,14 @@ model Message {
 }
 
 model Attachment {
-  id        String    @id @default(uuid()) @map("attachment_id") @db.Uuid
-  messageId String?   @map("message_id") @db.Uuid
-  postId    String?   @map("post_id") @db.Uuid
-  fileUrl   String    @map("file_url") @db.VarChar(255)
-  fileName  String?   @map("file_name") @db.VarChar(255)
-  fileMime  String?   @map("file_mime") @db.VarChar(100)
-  fileSize  Int?      @map("file_size")
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
+  id        String   @id @default(uuid()) @map("attachment_id") @db.Uuid
+  messageId String?  @map("message_id") @db.Uuid
+  postId    String?  @map("post_id") @db.Uuid
+  fileUrl   String   @map("file_url") @db.VarChar(255)
+  fileName  String?  @map("file_name") @db.VarChar(255)
+  fileMime  String?  @map("file_mime") @db.VarChar(100)
+  fileSize  Int?     @map("file_size")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
 
   message Message?       @relation(fields: [messageId], references: [id], onDelete: Cascade)
   post    CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -393,20 +396,20 @@ model Attachment {
 }
 
 model Call {
-  id             String    @id @default(uuid()) @map("call_id") @db.Uuid
-  conversationId String    @map("conversation_id") @db.Uuid
-  callerId       String    @map("caller_id") @db.Uuid
-  recipientId    String    @map("recipient_id") @db.Uuid
-  
-  callType       CallType  @default(AUDIO) @map("call_type")
-  status         String    @default("CONNECTING") @db.VarChar(50)
-  
-  acceptedAt     DateTime? @map("accepted_at") @db.Timestamp
-  endedAt        DateTime? @map("ended_at") @db.Timestamp
-  duration       Int?      @map("duration") // Seconds
-  endedById      String?   @map("ended_by_id") @db.Uuid
-  
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamp
+  id             String @id @default(uuid()) @map("call_id") @db.Uuid
+  conversationId String @map("conversation_id") @db.Uuid
+  callerId       String @map("caller_id") @db.Uuid
+  recipientId    String @map("recipient_id") @db.Uuid
+
+  callType CallType @default(AUDIO) @map("call_type")
+  status   String   @default("CONNECTING") @db.VarChar(50)
+
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamp
+  endedAt    DateTime? @map("ended_at") @db.Timestamp
+  duration   Int?      @map("duration") // Seconds
+  endedById  String?   @map("ended_by_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   caller       User         @relation("Caller", fields: [callerId], references: [id])
@@ -423,12 +426,12 @@ model Call {
 // ==============================
 
 model CommunityPost {
-  id          String     @id @default(uuid()) @map("post_id") @db.Uuid
-  userId      String     @map("user_id") @db.Uuid
-  adminId     String?    @map("admin_id") @db.Uuid // Nullable, as not all posts need admin review immediately
-  content     String     @map("content") @db.Text
-  status      PostStatus @default(DRAFT)
-  
+  id      String     @id @default(uuid()) @map("post_id") @db.Uuid
+  userId  String     @map("user_id") @db.Uuid
+  adminId String?    @map("admin_id") @db.Uuid // Nullable, as not all posts need admin review immediately
+  content String     @map("content") @db.Text
+  status  PostStatus @default(DRAFT)
+
   submittedAt DateTime? @map("submitted_at") @db.Timestamp
   reviewedAt  DateTime? @map("reviewed_at") @db.Timestamp
   publishedAt DateTime? @map("published_at") @db.Timestamp
@@ -463,18 +466,18 @@ model Comment {
 }
 
 model ConnectionRequest {
-  id         String           @id @default(uuid()) @map("request_id") @db.Uuid
-  postId     String           @map("post_id") @db.Uuid
-  fromUserId String           @map("from_user_id") @db.Uuid
-  toUserId   String           @map("to_user_id") @db.Uuid
-  message    String?          @db.Text
-  status     ConnectionStatus @default(PENDING)
-  acceptedAt DateTime?        @map("accepted_at") @db.Timestamp
-  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamp
+  requestId  String    @id @default(uuid()) @map("request_id") @db.Uuid
+  postId     String?   @map("post_id") @db.Uuid
+  fromUserId String    @map("from_user_id") @db.Uuid
+  toUserId   String    @map("to_user_id") @db.Uuid
+  message    String?   @db.Text
+  status     String    @default("pending") @db.VarChar(255)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamp
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp
 
-  post     CommunityPost @relation(fields: [postId], references: [id])
-  fromUser User          @relation("RequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
-  toUser   User          @relation("RequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  post     CommunityPost? @relation(fields: [postId], references: [id])
+  fromUser User           @relation("RequestFrom", fields: [fromUserId], references: [id])
+  toUser   User           @relation("RequestTo", fields: [toUserId], references: [id])
 
   matches       Match[]
   notifications Notification[]
@@ -497,38 +500,38 @@ model ViolationKeyword {
 }
 
 model Moderation {
-  id             String           @id @default(uuid()) @map("moderation_id") @db.Uuid
-  type           String           @db.VarChar(50) // e.g. "SPAM", "HATE_SPEECH"
-  source         String           @db.VarChar(50) // "USER_REPORT", "SYSTEM_SCAN"
-  
-  targetId       String           @map("target_id") @db.Uuid
-  reporterId     String?          @map("reporter_id") @db.Uuid
-  reviewerId     String?          @map("reviewer_id") @db.Uuid
-  
-  // Polymorphic References (Nullable)
-  messageId      String?          @map("message_id") @db.Uuid
-  commentId      String?          @map("comment_id") @db.Uuid
-  postId         String?          @map("post_id") @db.Uuid
-  violationWordId String?         @map("word_id") @db.Uuid
+  id     String @id @default(uuid()) @map("moderation_id") @db.Uuid
+  type   String @db.VarChar(50) // e.g. "SPAM", "HATE_SPEECH"
+  source String @db.VarChar(50) // "USER_REPORT", "SYSTEM_SCAN"
 
-  reason         String?          @db.Text
-  action         ModerationAction @default(NONE)
-  status         ModerationStatus @default(PENDING)
-  
-  violationCount Int              @default(1) @map("violation_count")
-  reviewedAt     DateTime?        @map("reviewed_at") @db.Timestamp
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamp
-  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamp
+  targetId   String  @map("target_id") @db.Uuid
+  reporterId String? @map("reporter_id") @db.Uuid
+  reviewerId String? @map("reviewer_id") @db.Uuid
+
+  // Polymorphic References (Nullable)
+  messageId       String? @map("message_id") @db.Uuid
+  commentId       String? @map("comment_id") @db.Uuid
+  postId          String? @map("post_id") @db.Uuid
+  violationWordId String? @map("word_id") @db.Uuid
+
+  reason String?          @db.Text
+  action ModerationAction @default(NONE)
+  status ModerationStatus @default(PENDING)
+
+  violationCount Int       @default(1) @map("violation_count")
+  reviewedAt     DateTime? @map("reviewed_at") @db.Timestamp
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamp
 
   // Relations
-  target   User              @relation("ModTarget", fields: [targetId], references: [id])
-  reporter User?             @relation("ModReporter", fields: [reporterId], references: [id])
-  reviewer User?             @relation("ModReviewer", fields: [reviewerId], references: [id])
-  
-  message  Message?          @relation(fields: [messageId], references: [id])
-  comment  Comment?          @relation(fields: [commentId], references: [id])
-  post     CommunityPost?    @relation(fields: [postId], references: [id])
-  word     ViolationKeyword? @relation(fields: [violationWordId], references: [id])
+  target   User  @relation("ModTarget", fields: [targetId], references: [id])
+  reporter User? @relation("ModReporter", fields: [reporterId], references: [id])
+  reviewer User? @relation("ModReviewer", fields: [reviewerId], references: [id])
+
+  message Message?          @relation(fields: [messageId], references: [id])
+  comment Comment?          @relation(fields: [commentId], references: [id])
+  post    CommunityPost?    @relation(fields: [postId], references: [id])
+  word    ViolationKeyword? @relation(fields: [violationWordId], references: [id])
 
   logs          ModerationLog[]
   notifications Notification[]
@@ -540,7 +543,7 @@ model ModerationLog {
   id           String           @id @default(uuid()) @map("log_id") @db.Uuid
   moderationId String           @map("moderation_id") @db.Uuid
   adminId      String           @map("admin_id") @db.Uuid
-  action       ModerationAction 
+  action       ModerationAction
   note         String?          @db.Text
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamp
 
@@ -551,24 +554,24 @@ model ModerationLog {
 }
 
 model Notification {
-  id          String    @id @default(uuid()) @map("noti_id") @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-  content     String    @db.Text
-  type        String    @db.VarChar(50) // e.g. "MATCH", "MESSAGE", "SYSTEM"
-  
+  id      String @id @default(uuid()) @map("noti_id") @db.Uuid
+  userId  String @map("user_id") @db.Uuid
+  content String @db.Text
+  type    String @db.VarChar(50) // e.g. "MATCH", "MESSAGE", "SYSTEM"
+
   // Reference IDs (Nullable)
-  matchId     String?   @map("match_id") @db.Uuid
-  requestId   String?   @map("request_id") @db.Uuid
-  postId      String?   @map("post_id") @db.Uuid
-  moderationId String?  @map("moderation_id") @db.Uuid
-  
-  isRead      Boolean   @default(false) @map("is_read")
-  readAt      DateTime? @map("read_at") @db.Timestamp
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamp
+  matchId      String? @map("match_id") @db.Uuid
+  requestId    String? @map("request_id") @db.Uuid
+  postId       String? @map("post_id") @db.Uuid
+  moderationId String? @map("moderation_id") @db.Uuid
+
+  isRead    Boolean   @default(false) @map("is_read")
+  readAt    DateTime? @map("read_at") @db.Timestamp
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
 
   user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   match     Match?             @relation(fields: [matchId], references: [id])
-  request   ConnectionRequest? @relation(fields: [requestId], references: [id])
+  request   ConnectionRequest? @relation(fields: [requestId], references: [requestId])
   post      CommunityPost?     @relation(fields: [postId], references: [id])
   violation Moderation?        @relation(fields: [moderationId], references: [id])
 
@@ -595,14 +598,14 @@ model UserStudySlot {
 }
 
 model UserStyleStats {
-  id              String   @id @default(uuid()) @map("stat_id") @db.Uuid
-  userId          String   @map("user_id") @db.Uuid
-  tagStudyStyleId String   @map("tag_studystyle_id") @db.Uuid
-  
-  seenCount       Int      @default(0) @map("seen_count")
-  likeCount       Int      @default(0) @map("like_count")
-  likeRate        Float?   @map("like_rate")
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamp
+  id              String @id @default(uuid()) @map("stat_id") @db.Uuid
+  userId          String @map("user_id") @db.Uuid
+  tagStudyStyleId String @map("tag_studystyle_id") @db.Uuid
+
+  seenCount Int      @default(0) @map("seen_count")
+  likeCount Int      @default(0) @map("like_count")
+  likeRate  Float?   @map("like_rate")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp
 
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   tagStudyStyle TagStudyStyle @relation(fields: [tagStudyStyleId], references: [id])
@@ -612,14 +615,14 @@ model UserStyleStats {
 }
 
 model UserGoalStats {
-  id                String   @id @default(uuid()) @map("stat_id") @db.Uuid
-  userId            String   @map("user_id") @db.Uuid
-  tagLearningGoalId String   @map("tag_learninggoal_id") @db.Uuid
-  
-  seenCount         Int      @default(0) @map("seen_count")
-  likeCount         Int      @default(0) @map("like_count")
-  likeRate          Float?   @map("like_rate")
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamp
+  id                String @id @default(uuid()) @map("stat_id") @db.Uuid
+  userId            String @map("user_id") @db.Uuid
+  tagLearningGoalId String @map("tag_learninggoal_id") @db.Uuid
+
+  seenCount Int      @default(0) @map("seen_count")
+  likeCount Int      @default(0) @map("like_count")
+  likeRate  Float?   @map("like_rate")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp
 
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   tagLearningGoal TagLearningGoal @relation(fields: [tagLearningGoalId], references: [id])
