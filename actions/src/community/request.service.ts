@@ -4,98 +4,115 @@ import { CreateConnectionRequestDto } from './dto/create-connection-request.dto'
 
 @Injectable()
 export class RequestService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
-  async sendConnectionRequest(senderId: number, receiverId: number) {
-    // const existingRequest = await this.prisma.connectionRequest.findFirst({
-    //   where: {
-    //     OR: [
-    //       { senderId, receiverId },
-    //       { senderId: receiverId, receiverId: senderId }
-    //     ],
-    //     status: 'PENDING'
-    //   }
-    // });
+  async sendConnectionRequest(createRequestDto: CreateConnectionRequestDto) {
+    // Validate postId exists
+    const post = await this.prisma.communityPost.findUnique({
+      where: { id: createRequestDto.postId },
+    });
 
-    // if (existingRequest) {
-    //   throw new BadRequestException('Connection request already exists');
-    // }
+    if (!post) {
+      throw new BadRequestException('Post not found');
+    }
 
+    const existingRequest = await this.prisma.connectionRequest.findFirst({
+      where: {
+        OR: [
+          { fromUserId: createRequestDto.fromUserId, toUserId: createRequestDto.toUserId },
+          { fromUserId: createRequestDto.toUserId, toUserId: createRequestDto.fromUserId }
+        ],
+        status: 'PENDING'
+      }
+    });
 
-    // return this.prisma.connectionRequest.create({
-    //   data: {
-    //     senderId,
-    //     receiverId,
-    //     status: 'PENDING'
-    //   },
-    //   include: {
-    //     from: true,
-    //     to: true
-    //   }
-    // });
+    if (existingRequest) {
+      throw new BadRequestException('Connection request already exists');
+    }
+
+    return this.prisma.connectionRequest.create({
+      data: {
+        postId: createRequestDto.postId,
+        fromUserId: createRequestDto.fromUserId,
+        toUserId: createRequestDto.toUserId,
+        message: createRequestDto.message,
+        status: 'PENDING'
+      },
+      include: {
+        fromUser: true,
+        toUser: true,
+        post: true
+      }
+    });
   }
 
-  async handleConnectionRequest(requestId: number, status: 'ACCEPTED' | 'REJECTED') {
-    // const request = await this.prisma.connectionRequest.findUnique({
-    //   where: { id: requestId }
-    // });
+  async handleConnectionRequest(requestId: string, status: 'ACCEPTED' | 'REJECTED') {
+    const request = await this.prisma.connectionRequest.findUnique({
+      where: { requestId: requestId }
+    });
 
-    // if (!request) {
-    //   throw new NotFoundException(`Connection request #${requestId} not found`);
-    // }
+    if (!request) {
+      throw new NotFoundException(`Connection request #${requestId} not found`);
+    }
 
-    // if (request.status !== 'PENDING') {
-    //   throw new BadRequestException('Request has already been processed');
-    // }
+    if (request.status !== 'PENDING') {
+      throw new BadRequestException('Request has already been processed');
+    }
 
-   
-    // return this.prisma.connectionRequest.update({
-    //   where: { id: requestId },
-    //   data: { status },
-    //   include: {
-    //     sender: true,
-    //     receiver: true
-    //   }
-    // });
+    return this.prisma.connectionRequest.update({
+      where: { requestId: requestId },
+      data: {
+        status,
+        acceptedAt: status === 'ACCEPTED' ? new Date() : null
+      },
+      include: {
+        fromUser: true,
+        toUser: true,
+        post: true
+      }
+    });
   }
 
   async findAllRequests() {
-    // return this.prisma.connectionRequest.findMany({
-    //   include: {
-    //     sender: true,
-    //     receiver: true
-    //   }
-    // });
+    return this.prisma.connectionRequest.findMany({
+      include: {
+        fromUser: true,
+        toUser: true,
+        post: true
+      }
+    });
   }
 
-  async findRequestById(id: number) {
-    // const request = await this.prisma.connectionRequest.findUnique({
-    //   where: { id },
-    //   include: {
-    //     sender: true,
-    //     receiver: true
-    //   }
-    // });
+  async findRequestById(requestId: string) {
+    const request = await this.prisma.connectionRequest.findUnique({
+      where: { requestId: requestId },
+      include: {
+        fromUser: true,
+        toUser: true,
+        post: true
+      }
+    });
 
-    // if (!request) {
-    //   throw new NotFoundException(`Connection request #${id} not found`);
-    // }
+    if (!request) {
+      throw new NotFoundException(`Connection request #${requestId} not found`);
+    }
 
     // return request;
   }
 
-  async findRequestsByUserId(userId: number) {
-    // return this.prisma.connectionRequest.findMany({
-    //   where: {
-    //     OR: [
-    //       { senderId: userId },
-    //       { receiverId: userId }
-    //     ]
-    //   },
-    //   include: {
-    //     sender: true,
-    //     receiver: true
-    //   }
-    // });
+  async findRequestsByUserId(userId: string) {
+    return this.prisma.connectionRequest.findMany({
+      where: {
+        OR: [
+          { fromUserId: userId },
+          { toUserId: userId }
+        ]
+      },
+      include: {
+        fromUser: true,
+        toUser: true,
+        post: true
+      }
+    });
   }
 }

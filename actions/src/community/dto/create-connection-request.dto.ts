@@ -1,13 +1,19 @@
-
-
-import { IsNumber, IsNotEmpty } from 'class-validator';
+import { IsUUID, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateConnectionRequestDto {
- 
-  @IsNumber()
+  @IsUUID()
   @IsNotEmpty()
-  senderId: number;
-  @IsNumber()
+  postId: string;
+
+  @IsUUID()
   @IsNotEmpty()
-  receiverId: number;
+  fromUserId: string;
+
+  @IsUUID()
+  @IsNotEmpty()
+  toUserId: string;
+
+  @IsString()
+  @IsOptional()
+  message?: string;
 }
