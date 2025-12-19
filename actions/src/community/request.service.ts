@@ -48,7 +48,7 @@ export class RequestService {
 
   async handleConnectionRequest(requestId: string, status: 'ACCEPTED' | 'REJECTED') {
     const request = await this.prisma.connectionRequest.findUnique({
-      where: { id: requestId }
+      where: { requestId: requestId }
     });
 
     if (!request) {
@@ -60,7 +60,7 @@ export class RequestService {
     }
 
     return this.prisma.connectionRequest.update({
-      where: { id: requestId },
+      where: { requestId: requestId },
       data: {
         status,
         acceptedAt: status === 'ACCEPTED' ? new Date() : null
@@ -85,7 +85,7 @@ export class RequestService {
 
   async findRequestById(requestId: string) {
     const request = await this.prisma.connectionRequest.findUnique({
-      where: { id: requestId },
+      where: { requestId: requestId },
       include: {
         fromUser: true,
         toUser: true,
@@ -97,7 +97,7 @@ export class RequestService {
       throw new NotFoundException(`Connection request #${requestId} not found`);
     }
 
-    return request;
+    // return request;
   }
 
   async findRequestsByUserId(userId: string) {

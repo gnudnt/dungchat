@@ -12,35 +12,38 @@ import {
   Video,
   UserCircle,
   ArrowRight,
-  Sparkles,
-  BookOpen,
   Target,
+  BookOpen,
+  Sparkles,
   TrendingUp,
 } from "lucide-react"
+// ✅ Import hook useAuth
+import { useAuth } from "@/context/AuthContext"
 
 export default function HomePage() {
   const router = useRouter()
+  // ✅ Lấy user và loading từ Context
+  const { user, loading } = useAuth() 
   const [showProfileDialog, setShowProfileDialog] = useState(false)
-  const [userName, setUserName] = useState("")
 
+  // ✅ Check logic mới: Dựa vào hasProfile từ backend
   useEffect(() => {
-    const profileData = localStorage.getItem("profileData")
-
-    if (profileData) {
-      const profile = JSON.parse(profileData)
-      setUserName(profile.name || "Student")
-    } else {
-      // No profile found, show dialog
-      setShowProfileDialog(true)
+    if (!loading && user) {
+      if (!user.hasProfile) {
+        setShowProfileDialog(true)
+      } else {
+        setShowProfileDialog(false)
+      }
     }
-  }, [])
+  }, [user, loading])
 
   const handleCompleteProfile = () => {
     setShowProfileDialog(false)
     router.push("/profile-setup")
   }
 
-  const hasProfile = userName !== ""
+  const userName = user?.name || "Student"
+  const hasProfile = user?.hasProfile || false
 
   const steps = [
     {
@@ -50,7 +53,7 @@ export default function HomePage() {
       icon: UserCircle,
       action: () => router.push("/profile-setup"),
       buttonText: "Setup Profile",
-      completed: hasProfile,
+      completed: hasProfile, 
     },
     {
       number: "2",
@@ -81,9 +84,12 @@ export default function HomePage() {
     },
   ]
 
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>
+  }
+
   return (
     <>
-      {/* Profile Setup Dialog for users without profile */}
       <Dialog open={showProfileDialog} onOpenChange={setShowProfileDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -108,10 +114,9 @@ export default function HomePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Main Home Page */}
       <div className="min-h-screen bg-gradient-to-br from-yellow-50 via-white to-orange-50">
-        {/* Hero Section */}
         <div className="container max-w-6xl mx-auto px-4 py-12">
+          
           <div className="text-center mb-12">
             <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-4">
               <GraduationCap className="h-8 w-8 text-primary" />
@@ -135,7 +140,6 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Progress Stats */}
           {hasProfile && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
               <Card className="border-border bg-card">
@@ -180,7 +184,6 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Getting Started Steps */}
           <div className="mb-12">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-bold text-card-foreground mb-2">
@@ -228,7 +231,6 @@ export default function HomePage() {
                     <Button
                       onClick={step.action}
                       className="w-full bg-primary"
-                      disabled={!hasProfile && step.number !== "1"}
                     >
                       {step.buttonText}
                       <ArrowRight className="ml-2 h-4 w-4" />
@@ -239,7 +241,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Additional Features */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-border bg-card">
               <CardHeader>

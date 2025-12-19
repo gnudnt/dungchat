@@ -6,11 +6,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { GraduationCap, MapPin, Award, Edit, Settings, LogOut, User } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { userService } from "@/lib/user" // <--- Import API
-import { useAuth } from "@/context/AuthContext" // <--- Import Auth
+import { userService } from "@/lib/user" 
+import { useAuth } from "@/context/AuthContext" 
 
 export default function ProfilePage() {
-  const { logout } = useAuth() // <--- Lấy hàm logout thật
+  const { logout } = useAuth() 
   const [loading, setLoading] = useState(true)
 
   const [user, setUser] = useState({
@@ -18,6 +18,7 @@ export default function ProfilePage() {
     email: "",
     school: "",
     age: "",
+    birthday: "", 
     gender: "",
     achievement: "",
     bio: "",
@@ -30,20 +31,27 @@ export default function ProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        // Gọi API lấy thông tin mới nhất
         const data = await userService.getProfile()
+        // Dữ liệu chi tiết nằm trong data.profile
+        const userProfile = data.profile || {}
         
         setUser({
           name: data.fullName || data.email?.split('@')[0] || "User",
           email: data.email || "",
-          school: data.school || "Not specified",
-          age: data.age ? data.age.toString() : "",
-          gender: data.gender || "Not specified",
-          achievement: data.recentAchievement || "No achievements yet",
-          bio: data.bio || "No bio available.",
-          matchCount: 12, // Dữ liệu này chưa có API, để mặc định hoặc random
-          studyHours: 48, // Dữ liệu này chưa có API, để mặc định
-          avatar: data.avatar || "",
+          school: userProfile.school || "Not specified",
+          
+          age: userProfile.age ? userProfile.age.toString() : "",
+          birthday: userProfile.birthday || "",
+          
+          gender: userProfile.gender || "Not specified",
+          
+          // ✅ FIX: Đổi recentAchievement -> achievement cho đúng với DB
+          achievement: userProfile.achievement || "No achievements yet",
+          
+          bio: userProfile.bio || "No bio available.",
+          matchCount: 12, 
+          studyHours: 48, 
+          avatar: userProfile.avatarUrl || "",
         })
       } catch (error) {
         console.error("Failed to load profile:", error)
@@ -83,12 +91,14 @@ export default function ProfilePage() {
                   <MapPin className="h-4 w-4" />
                   <span>{user.school}</span>
                 </div>
+                
                 {user.age && (
                   <div className="flex items-center gap-1">
                     <GraduationCap className="h-4 w-4" />
                     <span>{user.age} years old</span>
                   </div>
                 )}
+                
                 <div className="flex items-center gap-1">
                   <User className="h-4 w-4" />
                   <span className="capitalize">{user.gender}</span>
@@ -106,7 +116,6 @@ export default function ProfilePage() {
                   </Button>
                 </Link>
                 
-                {/* Link Settings */}
                 <Link href="/settings">
                   <Button variant="outline" className="border-border bg-transparent">
                     <Settings className="mr-2 h-4 w-4" />
@@ -149,7 +158,7 @@ export default function ProfilePage() {
           <Button
             variant="ghost"
             className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
-            onClick={logout} // <--- Gọi hàm logout thật
+            onClick={logout} 
           >
             <LogOut className="mr-2 h-4 w-4" />
             Sign Out
