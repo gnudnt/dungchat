@@ -1,74 +1,80 @@
 "use client";
-import { useState } from "react";
-import { useVideoSocket } from "@/hooks/useVideoSocket"; 
 
-export default function CallPage() {
+import { useEffect, useState } from "react";
+import { useVideoSocket } from "@/hooks/useVideoSocket";
+
+export default function TestVideoPage() {
   const [idToCall, setIdToCall] = useState("");
-  
-  const { 
-    myId, 
-    callUser, 
-    answerCall, 
-    incomingCall, 
+
+  const {
+    myId,
+    localVideoRef,
+    remoteVideoRef,
+    joinRoomAndInitWebRTC,
+    callUser,
+    answerCall,
+    incomingCall,
     callAccepted,
-    busyNotification // <--- LẤY BIẾN NÀY RA
+    busyNotification, // Đã fix TS error
+    toggleMic,
+    toggleCam,
+    isVideoEnabled,
+    isAudioEnabled
   } = useVideoSocket();
 
+  useEffect(() => {
+    if (myId) {
+      joinRoomAndInitWebRTC(`room-${myId}`);
+    }
+  }, [myId]);
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4 relative">
-      
-      {/* --- PHẦN HIỂN THỊ THÔNG BÁO BẬN (TOAST) --- */}
+    <div className="flex flex-col items-center min-h-screen bg-gray-900 text-white p-4">
       {busyNotification && (
-        <div className="fixed top-10 right-5 z-50 animate-bounce">
-           <div className="bg-red-500 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 border-l-4 border-red-800">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <div>
-                <h4 className="font-bold text-lg">Không thể kết nối!</h4>
-                <p className="text-sm opacity-90">{busyNotification}</p>
-              </div>
-           </div>
+        <div className="fixed top-10 right-5 z-50 animate-bounce bg-red-600 px-4 py-2 rounded shadow-lg">
+          ⚠️ {busyNotification}
         </div>
       )}
 
-      {/* TIÊU ĐỀ */}
-      <h1 className="text-3xl font-bold text-blue-600 mb-8">GỌI ĐIỆN</h1>
+      <h1 className="text-2xl font-bold mb-4 text-blue-400">TEST PAGE (DEBUG)</h1>
+      <p className="mb-4 text-gray-400">My ID: <span className="bg-gray-700 px-2 py-1 rounded">{myId}</span></p>
 
-      {/* ID CỦA TÔI */}
-      <div className="bg-white p-6 rounded-xl shadow-md mb-6 text-center">
-        <p className="text-gray-500 mb-2">ID Của Bạn:</p>
-        <code className="bg-gray-200 px-4 py-2 rounded text-lg font-bold select-all">
-             {myId}
-        </code>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-4xl mb-6">
+        {/* VIDEO LOCAL */}
+        <div className="relative bg-black rounded-lg overflow-hidden aspect-video border-2 border-gray-600">
+          <video ref={localVideoRef} autoPlay playsInline muted className="w-full h-full object-cover transform scale-x-[-1]" />
+          <div className="absolute bottom-2 left-2 bg-black/50 px-2 py-1 text-xs rounded">ME</div>
+        </div>
+
+        {/* VIDEO REMOTE */}
+        <div className="relative bg-black rounded-lg overflow-hidden aspect-video border-2 border-gray-600">
+          <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-cover" />
+          {!callAccepted && <div className="absolute inset-0 flex items-center justify-center text-gray-500">Waiting...</div>}
+          <div className="absolute bottom-2 left-2 bg-black/50 px-2 py-1 text-xs rounded">OTHER</div>
+        </div>
       </div>
 
-      {/* FORM GỌI */}
-      <div className="flex gap-2 mb-8">
-          <input 
-            type="text" 
-            placeholder="Nhập ID người cần gọi..." 
-            value={idToCall}
-            onChange={(e) => setIdToCall(e.target.value)}
-            className="px-4 py-3 border rounded-lg w-64 outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button 
-            onClick={() => callUser(idToCall)}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition shadow-lg"
-          >
-            GỌI VIDEO
-          </button>
+      {/* CONTROLS */}
+      <div className="flex gap-4 mb-6">
+        <button onClick={toggleMic} className={`px-4 py-2 rounded-full ${isAudioEnabled ? 'bg-gray-700' : 'bg-red-600'}`}>{isAudioEnabled ? "Mic On" : "Mic Off"}</button>
+        <button onClick={toggleCam} className={`px-4 py-2 rounded-full ${isVideoEnabled ? 'bg-gray-700' : 'bg-red-600'}`}>{isVideoEnabled ? "Cam On" : "Cam Off"}</button>
       </div>
 
-      {/* POPUP CUỘC GỌI ĐẾN */}
+      {/* CALL FORM */}
+      {!callAccepted && (
+        <div className="flex gap-2 bg-gray-800 p-4 rounded-lg">
+          <input type="text" placeholder="Paste ID here..." value={idToCall} onChange={(e) => setIdToCall(e.target.value)} className="px-4 py-2 text-black rounded w-64 outline-none" />
+          <button onClick={() => callUser(idToCall)} className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded">CALL</button>
+        </div>
+      )}
+
+      {/* INCOMING CALL POPUP */}
       {incomingCall && !callAccepted && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-8 rounded-2xl shadow-2xl text-center">
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">📞 Cuộc gọi đến!</h2>
-            <p className="text-gray-500 mb-6">Từ ID: {incomingCall.from}</p>
-            <button onClick={answerCall} className="bg-green-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:scale-105 transition">
-              NGHE MÁY
-            </button>
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-white p-8 rounded-2xl shadow-2xl text-center text-black">
+            <h2 className="text-2xl font-bold mb-2">📞 Incoming Call!</h2>
+            <p className="text-gray-500 mb-6">From: {incomingCall.from}</p>
+            <button onClick={answerCall} className="bg-green-500 text-white font-bold py-3 px-8 rounded-full hover:scale-110 transition">ANSWER</button>
           </div>
         </div>
       )}

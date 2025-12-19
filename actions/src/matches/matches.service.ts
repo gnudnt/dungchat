@@ -55,7 +55,7 @@ export class MatchesService {
     // Tạo Match record
     const match = await this.prisma.match.create({
       data: {
-        requestId: connectionRequest.id,
+        requestId: connectionRequest.requestId,
         user1Id: user1,
         user2Id: user2,
         swipe1Id: swipe1,
@@ -83,7 +83,7 @@ export class MatchesService {
     // Tạo notification cho cả hai user khi match thành công
     await this.createMatchNotifications({
       matchId: match.id,
-      requestId: connectionRequest.id,
+      requestId: connectionRequest.requestId,
       user1Id: user1,
       user2Id: user2,
     });
