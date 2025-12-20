@@ -18,6 +18,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seeds": "npx prisma db seed",
+    "seed:mock": "ts-node prisma/seed-mock-admin-data.ts",
+    "unseed:mock": "ts-node prisma/unseed-mock-admin-data.ts",
     "migrate:init": "npx prisma migrate dev --name init",
     "migrate": "npx prisma migrate dev"
   },

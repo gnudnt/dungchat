@@ -1,5 +1,5 @@
 import { PrismaClient, RoleName, Gender } from '@prisma/client';
-import * as crypto from 'crypto';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -10,9 +10,9 @@ function randomDate(start: Date, end: Date): Date {
   );
 }
 
-// Helper function to hash password (simple hash for testing)
-function hashPassword(password: string): string {
-  return crypto.createHash('sha256').update(password).digest('hex');
+// Helper function to hash password using bcrypt (matching auth service)
+async function hashPassword(password: string): Promise<string> {
+  return await bcrypt.hash(password, 10);
 }
 
 // Helper function to generate random item from array
@@ -257,7 +257,7 @@ async function seedUsers(tags: TagsData, count: number = 150) {
     const fullName = `${lastName} ${firstName}`;
     const email = `user${i + 1}@studybuddymatch.com`;
     const usernameCode = `user${i + 1}`;
-    const password = hashPassword('password123'); // Tất cả users có cùng password: password123
+    const password = await hashPassword('password123'); // Tất cả users có cùng password: password123
 
     // Random birthday (18-25 years old)
     const maxDate = new Date();
@@ -326,6 +326,58 @@ async function seedUsers(tags: TagsData, count: number = 150) {
   return users;
 }
 
+async function seedAdminUser(tags: TagsData) {
+  console.log('👑 Đang tạo tài khoản admin...');
+
+  const adminEmail = 'admin@studybuddy.com';
+  const adminPassword = await hashPassword('Admin@123');
+
+  // Kiểm tra xem admin đã tồn tại chưa
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: adminEmail },
+  });
+
+  if (existingAdmin) {
+    console.log('⚠️  Tài khoản admin đã tồn tại, bỏ qua...');
+    return existingAdmin;
+  }
+
+  // Tạo admin user
+  const adminUser = await prisma.user.create({
+    data: {
+      email: adminEmail,
+      password: adminPassword,
+      isActive: true,
+      roleId: tags.adminRole.id, // Lấy từ tags đã seed
+      emailVerifiedAt: new Date(),
+      profile: {
+        create: {
+          usernameCode: 'admin',
+          username: 'Administrator',
+          gender: Gender.OTHER,
+          birthday: new Date('1990-01-01'),
+          bio: 'System Administrator',
+          school: null,
+          achievement: null,
+          tagLevelId: tags.tagLevels[0].id,
+          tagSubjectId: tags.tagSubjects[0].id,
+          tagLearningGoalId: tags.tagLearningGoals[0].id,
+          tagStudyStyleId: tags.tagStudyStyles[0].id,
+          tagStudyDayId: tags.tagStudyDays[0].id,
+          tagStudyTimeId: tags.tagStudyTimes[0].id,
+          tagGenderId: tags.tagGenders[2].id, // 'other'
+        },
+      },
+    },
+  });
+
+  console.log('✅ Đã tạo tài khoản admin!');
+  console.log(`   📧 Email: ${adminEmail}`);
+  console.log(`   🔑 Password: Admin@123`);
+
+  return adminUser;
+}
+
 async function seedSwipes(users: Array<{ id: string }>) {
   console.log('💫 Đang seed swipe data để test matching...');
 
@@ -370,6 +422,9 @@ async function initSeeds() {
   // Seed tags trước
   const tags = await seedTags();
 
+  // Seed admin user
+  await seedAdminUser(tags);
+
   // Seed users (150 users mặc định, có thể thay đổi)
   const users = await seedUsers(tags, 150);
 
@@ -378,6 +433,7 @@ async function initSeeds() {
 
   console.log('\n🎉 Hoàn thành seed database!');
   console.log(`📊 Tổng kết:`);
+  console.log(`   - Admin: 1 (admin@studybuddy.com / Admin@123)`);
   console.log(`   - Users: ${users.length}`);
   console.log(`   - Tất cả users có password: password123`);
   console.log(`   - Email format: user1@studybuddymatch.com, user2@studybuddymatch.com, ...`);

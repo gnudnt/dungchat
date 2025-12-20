@@ -2,7 +2,7 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 
 const api = axios.create({
-  baseURL: 'http://localhost:8888', 
+  baseURL: 'http://localhost:8888',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -29,7 +29,10 @@ api.interceptors.response.use(
         Cookies.remove('accessToken');
         Cookies.remove('user');
         if (typeof window !== 'undefined') {
-          window.location.href = '/login'; 
+          // Kiểm tra xem có đang ở admin routes không
+          const isAdminRoute = window.location.pathname.startsWith('/admin');
+          // Redirect về trang login phù hợp
+          window.location.href = isAdminRoute ? '/admin/signin' : '/login';
         }
       }
     }
