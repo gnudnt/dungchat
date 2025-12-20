@@ -28,7 +28,7 @@ import { getSwipeTargets, createSwipe } from "@/lib/swipes"
 // Mock data for demonstration
 const mockProfiles = [
   {
-    id: "mock-1",
+    id: "550e8400-e29b-41d4-a716-446655440201",
     name: "Nguyễn Minh Đức",
     avatar: "/diverse-student-portraits.png",
     school: "Hanoi Amsterdam High School",
@@ -42,7 +42,7 @@ const mockProfiles = [
     gender: "Male",
   },
   {
-    id: "mock-2",
+    id: "550e8400-e29b-41d4-a716-446655440202",
     name: "Trần Thu Hà",
     avatar: "/diverse-female-student.png",
     school: "Le Hong Phong High School",
@@ -56,7 +56,7 @@ const mockProfiles = [
     gender: "Female",
   },
   {
-    id: "mock-3",
+    id: "550e8400-e29b-41d4-a716-446655440203",
     name: "Lê Văn Nam",
     avatar: "/diverse-students-studying.png",
     school: "Chu Van An High School",
@@ -70,7 +70,7 @@ const mockProfiles = [
     gender: "Male",
   },
   {
-    id: "mock-4",
+    id: "550e8400-e29b-41d4-a716-446655440204",
     name: "Phạm Lan Anh",
     avatar: "/diverse-female-student.png",
     school: "Hanoi Amsterdam High School",
@@ -84,7 +84,7 @@ const mockProfiles = [
     gender: "Female",
   },
   {
-    id: "mock-5",
+    id: "550e8400-e29b-41d4-a716-446655440205",
     name: "Hoàng Minh Tuấn",
     avatar: "/diverse-student-portraits.png",
     school: "Le Hong Phong High School",
@@ -120,6 +120,7 @@ export default function MatchingPage() {
   const cardRef = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reportModalOpen, setReportModalOpen] = useState(false)
 
   const [filterOpen, setFilterOpen] = useState(false)
   const [filters, setFilters] = useState({
@@ -181,11 +182,11 @@ export default function MatchingPage() {
     filteredProfiles.length > 1
       ? filteredProfiles[(currentIndex + 1) % filteredProfiles.length]
       : filteredProfiles[0] ||
-        (currentProfile
-          ? currentProfile
-          : {
-              ...mockProfiles[0],
-            })
+      (currentProfile
+        ? currentProfile
+        : {
+          ...mockProfiles[0],
+        })
 
   useEffect(() => {
     const fetchTargets = async () => {
@@ -397,11 +398,10 @@ export default function MatchingPage() {
                       <Badge
                         key={grade}
                         variant={filters.grades.includes(grade) ? "default" : "outline"}
-                        className={`cursor-pointer px-4 py-2 text-sm transition-colors flex-1 justify-center ${
-                          filters.grades.includes(grade)
-                            ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                            : "hover:bg-secondary"
-                        }`}
+                        className={`cursor-pointer px-4 py-2 text-sm transition-colors flex-1 justify-center ${filters.grades.includes(grade)
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                          : "hover:bg-secondary"
+                          }`}
                         onClick={() => toggleFilter("grades", grade)}
                       >
                         {grade.replace("Grade ", "")}
@@ -889,7 +889,7 @@ export default function MatchingPage() {
         open={reportModalOpen}
         onOpenChange={setReportModalOpen}
         targetType={ReportTargetType.USER}
-        targetId={`user-${currentProfile.id}`}
+        targetId={currentProfile.id}
         onReportSubmitted={() => {
           console.log("User reported successfully")
         }}
