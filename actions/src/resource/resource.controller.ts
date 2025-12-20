@@ -1,20 +1,38 @@
-import { Controller, Get, Post, Body, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, Request, UseInterceptors, UploadedFile, BadRequestException, StreamableFile, Res } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ResourceService } from './resource.service';
 import { CreateResourceDto } from './dto/create-resource.dto';
 
 @Controller('resource')
 export class ResourceController {
-    constructor(private readonly resourceService: ResourceService) { }
+    constructor(
+        private readonly resourceService: ResourceService,
+    ) { }
 
     @Post()
-    async create(@Body() createResourceDto: CreateResourceDto) {
-        // TODO: Get userId from JWT auth token
-        // For now, using the first user in database as demo
-        const userId = await this.resourceService.getDemoUserId();
-        return this.resourceService.create(userId, createResourceDto);
+    @UseGuards(JwtAuthGuard)
+    @UseInterceptors(FileInterceptor('file'))
+    async create(
+        @Request() req,
+        @Body() dto: CreateResourceDto,
+        @UploadedFile() file?: Express.Multer.File
+    ) {
+        const userId = req.user.userId;
+
+        // Validate file
+        if (!file) {
+            throw new BadRequestException('File is required');
+        }
+
+        // Validate file size (max 10MB)
+        if (file.size > 10 * 1024 * 1024) {
+            throw new BadRequestException('File size cannot exceed 10MB');
+        }
+
+        return this.resourceService.create(userId, dto, file);
     }
-
-
 
     @Get()
     findAll() {
@@ -22,12 +40,19 @@ export class ResourceController {
     }
 
     @Get(':id')
-    findOne(@Param('id', ParseUUIDPipe) id: string) {
+    findOne(@Param('id') id: string) {
         return this.resourceService.findOne(id);
     }
 
+    @Get(':id/download')
+    async download(@Param('id') id: string, @Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
+        return this.resourceService.download(id, res);
+    }
+
     @Delete(':id')
-    remove(@Param('id', ParseUUIDPipe) id: string) {
-        return this.resourceService.remove(id);
+    @UseGuards(JwtAuthGuard)
+    remove(@Request() req, @Param('id') id: string) {
+        const userId = req.user.userId;
+        return this.resourceService.remove(userId, id);
     }
 }
