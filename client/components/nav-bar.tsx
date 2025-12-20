@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Home, FileQuestion, BookOpen, Users, MessageSquare, Video, UserCircle, LogOut, Shield } from "lucide-react"
+import { Home, FileQuestion, BookOpen, Users, MessageSquare, Video, UserCircle, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/AuthContext" // <--- Dùng Auth thật
@@ -11,8 +11,8 @@ export default function NavBar() {
   const pathname = usePathname()
   const { user, logout } = useAuth() // <--- Lấy user thật
 
-  // Ẩn NavBar ở các trang auth
-  if (pathname === "/login" || pathname === "/signup" || pathname === "/profile-setup" || pathname === "/onboarding") {
+  // Ẩn NavBar ở các trang auth và admin
+  if (pathname === "/login" || pathname === "/signup" || pathname === "/profile-setup" || pathname === "/onboarding" || pathname.startsWith("/admin")) {
     return null
   }
 
@@ -30,7 +30,7 @@ export default function NavBar() {
               How It Works
             </Link>
             <Link href="/login">
-               <Button variant="ghost" className="mr-2">Sign In</Button>
+              <Button variant="ghost" className="mr-2">Sign In</Button>
             </Link>
             <Link href="/signup">
               <Button className="bg-primary text-primary-foreground hover:bg-primary/90">Sign Up</Button>
@@ -51,15 +51,7 @@ export default function NavBar() {
     { href: "/resource", label: "Resource", icon: BookOpen },
   ]
 
-  // Check if user is admin (in real app, check from user role)
-  const isAdmin = true // Mock admin status
 
-  const handleLogout = () => {
-    localStorage.removeItem("isLoggedIn")
-    localStorage.removeItem("profileData")
-    router.push("/")
-    setIsLoggedIn(false)
-  }
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-card">
@@ -92,14 +84,6 @@ export default function NavBar() {
         </div>
 
         <div className="flex items-center gap-2">
-          {isAdmin && (
-            <Link href="/admin">
-              <button className="flex items-center gap-2 rounded-md bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 transition-colors">
-                <Shield className="h-4 w-4" />
-                <span className="hidden sm:inline">Admin</span>
-              </button>
-            </Link>
-          )}
           <Link href="/profile">
             <button className="flex items-center gap-2 rounded-md bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
               <UserCircle className="h-4 w-4" />
