@@ -87,6 +87,7 @@ export class ReportsService {
         reporterId: userId,
         reason: createReportDto.reason || createReportDto.details,
         status: 'PENDING',
+        // Only set specific ID fields for non-USER reports
         ...(createReportDto.targetType === ReportTargetType.MESSAGE && {
           messageId: createReportDto.targetId,
         }),
