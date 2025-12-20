@@ -11,7 +11,7 @@ interface User {
   email: string;
   name: string;
   avatar?: string;
-  hasProfile: boolean; 
+  hasProfile: boolean;
 }
 
 interface AuthContextType {
@@ -31,51 +31,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const loadUserFromBackend = async () => {
     try {
-      if (Cookies.get("accessToken")) {
+      // Lấy token từ Cookie ra
+      const token = Cookies.get("accessToken");
+
+      if (token) {
+        // 🔥 QUAN TRỌNG: Đồng bộ Token sang LocalStorage để Socket Video đọc được
+        if (typeof window !== "undefined") {
+          localStorage.setItem("accessToken", token);
+        }
+
         const data = await userService.getProfile()
-        const userProfile = data.profile || {} 
+        const userProfile = data.profile || {}
 
         // 1. Cập nhật User State
         const userData = {
           id: data.id,
           email: data.email,
           name: data.fullName || (data.email ? data.email.split("@")[0] : "User"),
-          avatar: userProfile.avatarUrl || "", 
-          hasProfile: data.hasProfile 
+          avatar: userProfile.avatarUrl || "",
+          hasProfile: data.hasProfile
         }
         setUser(userData)
 
-        // 2. Cập nhật LocalStorage (Quan trọng: Mapping dữ liệu từ Backend -> Frontend Form)
+        // 2. Cập nhật LocalStorage
         if (typeof window !== "undefined") {
           localStorage.setItem("isLoggedIn", "true")
-          
+
           if (userData.hasProfile) {
-             // Backend trả về mảng (ví dụ: ["Toán"]), ta lưu thẳng vào localStorage
-             const profileDataToSave = {
+            const profileDataToSave = {
               name: data.fullName,
               school: userProfile.school,
               grade: userProfile.gradeLevel,
               age: userProfile.age,
-              birthday: userProfile.birthday, 
+              birthday: userProfile.birthday,
               gender: userProfile.gender,
-              
-              // Backend trả về mảng sẵn, không cần check string hay split nữa
               subjects: userProfile.subjects || [],
-              
-              // Lịch học
               studyDays: userProfile.studySchedule?.days || [],
-              studyBlocks: (userProfile.studySchedule?.time && typeof userProfile.studySchedule.time === 'string') 
-                ? userProfile.studySchedule.time.split(", ") // Riêng cái này backend trả string nối dấu phẩy
+              studyBlocks: (userProfile.studySchedule?.time && typeof userProfile.studySchedule.time === 'string')
+                ? userProfile.studySchedule.time.split(", ")
                 : [],
-              
-              // Mapping tên trường: Backend trả 'studyStyles' (số nhiều), Frontend dùng 'studyStyle'
               studyStyle: userProfile.studyStyles || [],
-              
               learningGoal: userProfile.learningGoals || [],
-              
               achievement: userProfile.recentAchievement,
               bio: userProfile.bio,
-              avatar: userProfile.avatarUrl 
+              avatar: userProfile.avatarUrl
             }
             localStorage.setItem("profileData", JSON.stringify(profileDataToSave))
           } else {
@@ -101,7 +100,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (data: any) => {
     await authService.login(data)
-    await loadUserFromBackend()
+    await loadUserFromBackend() // Hàm này chạy xong sẽ có Token trong LocalStorage
     router.push("/home")
   }
 
@@ -111,6 +110,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("profileData")
       localStorage.removeItem("isLoggedIn")
+      localStorage.removeItem("accessToken") // Xóa luôn token khi logout
       Cookies.remove("accessToken")
       Cookies.remove("user")
     }
