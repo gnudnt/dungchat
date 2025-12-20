@@ -12,15 +12,13 @@ interface User {
   name: string;
   avatar?: string;
   hasProfile: boolean;
-  role?: string; // 'USER' | 'ADMIN'
 }
 
 interface AuthContextType {
   user: User | null
   login: (data: any) => Promise<void>
-  logout: (redirectTo?: string) => void
+  logout: () => void
   loading: boolean
-  isLoggingOut: boolean // Flag for logout in progress
   refreshUser: () => Promise<void>
 }
 
@@ -29,12 +27,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
-  const [isLoggingOut, setIsLoggingOut] = useState(false) // Track logout state
   const router = useRouter()
 
   const loadUserFromBackend = async () => {
     try {
-      if (Cookies.get("accessToken")) {
+      // Lấy token từ Cookie ra
+      const token = Cookies.get("accessToken");
+
+      if (token) {
+        // 🔥 QUAN TRỌNG: Đồng bộ Token sang LocalStorage để Socket Video đọc được
+        if (typeof window !== "undefined") {
+          localStorage.setItem("accessToken", token);
+        }
+
         const data = await userService.getProfile()
         const userProfile = data.profile || {}
 
@@ -44,17 +49,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           email: data.email,
           name: data.fullName || (data.email ? data.email.split("@")[0] : "User"),
           avatar: userProfile.avatarUrl || "",
-          hasProfile: data.hasProfile,
-          role: data.role?.name || 'USER' // Lấy role từ backend
+          hasProfile: data.hasProfile
         }
         setUser(userData)
 
-        // 2. Cập nhật LocalStorage (Quan trọng: Mapping dữ liệu từ Backend -> Frontend Form)
+        // 2. Cập nhật LocalStorage
         if (typeof window !== "undefined") {
           localStorage.setItem("isLoggedIn", "true")
 
           if (userData.hasProfile) {
-            // Backend trả về mảng (ví dụ: ["Toán"]), ta lưu thẳng vào localStorage
             const profileDataToSave = {
               name: data.fullName,
               school: userProfile.school,
@@ -62,21 +65,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               age: userProfile.age,
               birthday: userProfile.birthday,
               gender: userProfile.gender,
-
-              // Backend trả về mảng sẵn, không cần check string hay split nữa
               subjects: userProfile.subjects || [],
-
-              // Lịch học
               studyDays: userProfile.studySchedule?.days || [],
               studyBlocks: (userProfile.studySchedule?.time && typeof userProfile.studySchedule.time === 'string')
-                ? userProfile.studySchedule.time.split(", ") // Riêng cái này backend trả string nối dấu phẩy
+                ? userProfile.studySchedule.time.split(", ")
                 : [],
-
-              // Mapping tên trường: Backend trả 'studyStyles' (số nhiều), Frontend dùng 'studyStyle'
               studyStyle: userProfile.studyStyles || [],
-
               learningGoal: userProfile.learningGoals || [],
-
               achievement: userProfile.recentAchievement,
               bio: userProfile.bio,
               avatar: userProfile.avatarUrl
@@ -105,31 +100,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (data: any) => {
     await authService.login(data)
-    await loadUserFromBackend()
+    await loadUserFromBackend() // Hàm này chạy xong sẽ có Token trong LocalStorage
     router.push("/home")
   }
 
-  const logout = (redirectTo: string = "/login") => {
-    setIsLoggingOut(true) // Set flag to prevent RoleGuard interference
+  const logout = () => {
     authService.logout()
     setUser(null)
     if (typeof window !== "undefined") {
       localStorage.removeItem("profileData")
       localStorage.removeItem("isLoggedIn")
+      localStorage.removeItem("accessToken") // Xóa luôn token khi logout
       Cookies.remove("accessToken")
       Cookies.remove("user")
     }
-    // Use replace for immediate redirect without history entry
-    router.replace(redirectTo)
-    // Reset flag after a short delay
-    setTimeout(() => setIsLoggingOut(false), 500)
+    router.push("/login")
   }
 
   const refreshUser = async () => {
     await loadUserFromBackend()
   }
 
-  return <AuthContext.Provider value={{ user, login, logout, loading, isLoggingOut, refreshUser }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, login, logout, loading, refreshUser }}>{children}</AuthContext.Provider>
 }
 
 export const useAuth = () => {
