@@ -79,6 +79,18 @@ async function seedTags() {
     { code: 'art', name: 'Mỹ thuật' },
   ];
 
+  // const dataToCreate = subjects.map(tag => {
+  //   return {
+  //     code: tag.code,
+  //     name: tag.name
+  //   }
+  // })
+  // const tagSubjects = await prisma.tagSubject.createMany({
+  //   data: dataToCreate
+  // })
+
+  // console.log("tagSubjects",tagSubjects)
+
   const tagSubjects = await Promise.all(
     subjects.map((subject) =>
       prisma.tagSubject.create({

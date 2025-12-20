@@ -133,6 +133,7 @@ model User {
   studySlots    UserStudySlot[]
   styleStats    UserStyleStats[]
   goalStats     UserGoalStats[]
+  resources     Resource[]
 
   @@map("users")
 }
@@ -629,4 +630,23 @@ model UserGoalStats {
 
   @@unique([userId, tagLearningGoalId])
   @@map("user_goal_stats")
+}
+
+model Resource {
+  id          String     @id @default(uuid()) @map("resource_id") @db.Uuid
+  // userId      String     @map("user_id") @db.Uuid
+  title       String     @db.VarChar(255)
+  description String?
+  subject     String?    @db.VarChar(100)
+  fileName    String?    @map("file_name") @db.VarChar(255)
+  fileUrl     String?    @map("file_url") @db.VarChar(500)
+  fileType    String?    @map("file_type") @db.VarChar(50)
+  fileSize    String?    @map("file_size") @db.VarChar(50)
+  status      PostStatus @default(PUBLISHED)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamp(6)
+  author      User       @relation(fields: [userId], references: [id])
+  userId      String     @db.Uuid
+
+  @@map("resources")
 }
