@@ -5,22 +5,22 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Eye, EyeOff, Loader2, LockKeyhole, ShieldCheck, User } from "lucide-react"
+import { Eye, EyeOff, Loader2, LockKeyhole, ShieldCheck, User, FileText } from "lucide-react"
 import { authService } from "@/lib/auth"
 import { useRouter } from "next/navigation"
 
 export default function SettingsPage() {
   const router = useRouter()
-  
+
   const [currentPass, setCurrentPass] = useState("")
   const [newPass, setNewPass] = useState("")
   const [confirmPass, setConfirmPass] = useState("")
-  
+
   const [showCurrent, setShowCurrent] = useState(false)
   const [showNew, setShowNew] = useState(false)
   // 1. [MỚI] Thêm state để điều khiển việc hiện pass xác nhận
-  const [showConfirm, setShowConfirm] = useState(false) 
-  
+  const [showConfirm, setShowConfirm] = useState(false)
+
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
@@ -55,23 +55,31 @@ export default function SettingsPage() {
     <div className="container mx-auto py-10 px-4 min-h-screen bg-gray-50/50">
       <div className="max-w-5xl mx-auto">
         <h1 className="text-3xl font-bold mb-8 text-gray-900">Settings</h1>
-        
+
         <div className="grid gap-8 md:grid-cols-[250px_1fr]">
           <nav className="flex flex-col space-y-2">
-            <Button 
-              variant="ghost" 
+            <Button
+              variant="ghost"
               className="justify-start font-medium text-muted-foreground hover:bg-gray-100"
               onClick={() => router.push('/profile-setup')}
             >
               <User className="mr-2 h-4 w-4" />
               Edit Profile
             </Button>
-            <Button 
-              variant="secondary" 
+            <Button
+              variant="secondary"
               className="justify-start font-semibold bg-white border shadow-sm"
             >
               <LockKeyhole className="mr-2 h-4 w-4 text-primary" />
               Security
+            </Button>
+            <Button
+              variant="ghost"
+              className="justify-start font-medium text-muted-foreground hover:bg-gray-100"
+              onClick={() => router.push('/my-reports')}
+            >
+              <FileText className="mr-2 h-4 w-4" />
+              View my reports
             </Button>
           </nav>
 
@@ -101,16 +109,16 @@ export default function SettingsPage() {
                   <div className="space-y-2">
                     <Label>Current Password</Label>
                     <div className="relative">
-                      <Input 
-                        type={showCurrent ? "text" : "password"} 
+                      <Input
+                        type={showCurrent ? "text" : "password"}
                         value={currentPass}
                         onChange={(e) => setCurrentPass(e.target.value)}
-                        required 
+                        required
                         className="bg-white"
                       />
-                      <button 
-                        type="button" 
-                        onClick={() => setShowCurrent(!showCurrent)} 
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrent(!showCurrent)}
                         className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
                       >
                         {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -122,17 +130,17 @@ export default function SettingsPage() {
                   <div className="space-y-2">
                     <Label>New Password</Label>
                     <div className="relative">
-                      <Input 
-                        type={showNew ? "text" : "password"} 
+                      <Input
+                        type={showNew ? "text" : "password"}
                         value={newPass}
                         onChange={(e) => setNewPass(e.target.value)}
                         placeholder="Min 8 chars, uppercase & special char"
-                        required 
+                        required
                         className="bg-white"
                       />
-                      <button 
-                        type="button" 
-                        onClick={() => setShowNew(!showNew)} 
+                      <button
+                        type="button"
+                        onClick={() => setShowNew(!showNew)}
                         className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
                       >
                         {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -144,15 +152,15 @@ export default function SettingsPage() {
                   <div className="space-y-2">
                     <Label>Confirm New Password</Label>
                     <div className="relative">
-                      <Input 
+                      <Input
                         type={showConfirm ? "text" : "password"} // Đổi type dựa trên state
                         value={confirmPass}
                         onChange={(e) => setConfirmPass(e.target.value)}
-                        required 
+                        required
                         className="bg-white"
                       />
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => setShowConfirm(!showConfirm)} // Toggle state
                         className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
                       >

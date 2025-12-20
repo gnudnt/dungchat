@@ -7,7 +7,7 @@ import { ReportModal, ReportTargetType } from "@/components/report-modal"
 
 export default function ChatPage() {
   const router = useRouter()
-  const [selectedChat, setSelectedChat] = useState<number | null>(1)
+  const [selectedChat, setSelectedChat] = useState<string | null>("550e8400-e29b-41d4-a716-446655440001")
   const [message, setMessage] = useState("")
   const [reportModalOpen, setReportModalOpen] = useState(false)
   const [reportTargetId, setReportTargetId] = useState<string>("")
@@ -15,7 +15,7 @@ export default function ChatPage() {
 
   const chats = [
     {
-      id: 1,
+      id: "550e8400-e29b-41d4-a716-446655440001",
       name: "Nguyễn Minh Đức",
       avatar: "NMĐ",
       lastMessage: "Chúng ta học cùng nhau nhé!",
@@ -23,7 +23,7 @@ export default function ChatPage() {
       unread: 2,
     },
     {
-      id: 2,
+      id: "550e8400-e29b-41d4-a716-446655440002",
       name: "Trần Thu Hà",
       avatar: "TTH",
       lastMessage: "Bài tập hôm nay khó quá",
@@ -31,7 +31,7 @@ export default function ChatPage() {
       unread: 0,
     },
     {
-      id: 3,
+      id: "550e8400-e29b-41d4-a716-446655440003",
       name: "Lê Văn An",
       avatar: "LVA",
       lastMessage: "Thanks for the notes!",
@@ -41,14 +41,14 @@ export default function ChatPage() {
   ]
 
   const demoMessages = [
-    { id: 1, sender: "them", text: "Chào bạn! Mình có thể học cùng bạn không?", time: "10:25 AM" },
-    { id: 2, sender: "me", text: "Chào! Được chứ, bạn học môn gì?", time: "10:26 AM" },
-    { id: 3, sender: "them", text: "Mình đang học Toán và Lý. Bạn thì sao?", time: "10:27 AM" },
-    { id: 4, sender: "me", text: "Mình cũng học Toán! Chúng ta có thể học cùng nhau", time: "10:28 AM" },
-    { id: 5, sender: "them", text: "Tuyệt vời! Khi nào bạn rảnh?", time: "10:29 AM" },
-    { id: 6, sender: "me", text: "Chiều nay được không? Mình có thể gọi video luôn", time: "10:30 AM" },
-    { id: 7, sender: "them", text: "Chúng ta học cùng nhau nhé!", time: "10:30 AM" },
-    { id: 8, sender: "me", text: "Oke, mình gọi luôn nhé?", time: "10:31 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440011", sender: "them", text: "Chào bạn! Mình có thể học cùng bạn không?", time: "10:25 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440012", sender: "me", text: "Chào! Được chứ, bạn học môn gì?", time: "10:26 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440013", sender: "them", text: "Mình đang học Toán và Lý. Bạn thì sao?", time: "10:27 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440014", sender: "me", text: "Mình cũng học Toán! Chúng ta có thể học cùng nhau", time: "10:28 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440015", sender: "them", text: "Tuyệt vời! Khi nào bạn rảnh?", time: "10:29 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440016", sender: "me", text: "Chiều nay được không? Mình có thể gọi video luôn", time: "10:30 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440017", sender: "them", text: "Chúng ta học cùng nhau nhé!", time: "10:30 AM" },
+    { id: "550e8400-e29b-41d4-a716-446655440018", sender: "me", text: "Oke, mình gọi luôn nhé?", time: "10:31 AM" },
   ]
 
   return (
@@ -74,9 +74,8 @@ export default function ChatPage() {
             <div
               key={chat.id}
               onClick={() => setSelectedChat(chat.id)}
-              className={`flex items-center gap-3 p-4 hover:bg-secondary cursor-pointer transition-colors border-b border-border ${
-                selectedChat === chat.id ? "bg-secondary" : ""
-              }`}
+              className={`flex items-center gap-3 p-4 hover:bg-secondary cursor-pointer transition-colors border-b border-border ${selectedChat === chat.id ? "bg-secondary" : ""
+                }`}
             >
               <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold flex-shrink-0">
                 {chat.avatar}
@@ -137,7 +136,7 @@ export default function ChatPage() {
               </button>
               <button
                 onClick={() => {
-                  setReportTargetId(`user-${selectedChat}`)
+                  setReportTargetId(String(selectedChat))
                   setReportContent("")
                   setReportModalOpen(true)
                 }}
@@ -162,11 +161,10 @@ export default function ChatPage() {
                     )}
                     <div className="group relative">
                       <div
-                        className={`rounded-2xl px-4 py-2 ${
-                          msg.sender === "me"
-                            ? "bg-primary text-primary-foreground rounded-br-none"
-                            : "bg-secondary text-foreground rounded-bl-none"
-                        }`}
+                        className={`rounded-2xl px-4 py-2 ${msg.sender === "me"
+                          ? "bg-primary text-primary-foreground rounded-br-none"
+                          : "bg-secondary text-foreground rounded-bl-none"
+                          }`}
                       >
                         <p className="text-sm">{msg.text}</p>
                       </div>
@@ -178,7 +176,7 @@ export default function ChatPage() {
                       {msg.sender === "them" && (
                         <button
                           onClick={() => {
-                            setReportTargetId(`message-${msg.id}`)
+                            setReportTargetId(String(msg.id))
                             setReportContent(msg.text)
                             setReportModalOpen(true)
                           }}
