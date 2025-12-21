@@ -314,8 +314,8 @@ model CommunityPost {
 
 model Comment {
   id          String        @id @default(uuid()) @map("comment_id") @db.Uuid
-  userId      String        @map("user_id") @db.Uuid
-  postId      String        @map("post_id") @db.Uuid
+  userId      String
+  postId      String
   content     String
   isDeleted   Boolean       @default(false) @map("is_deleted")
   deletedAt   DateTime?     @map("deleted_at") @db.Timestamp(6)
@@ -483,7 +483,7 @@ model UserGoalStats {
 
 model Resource {
   id          String     @id @default(uuid()) @map("resource_id") @db.Uuid
-  userId      String     @map("user_id") @db.Uuid
+  userId      String
   title       String     @db.VarChar(255)
   description String?
   subject     String?    @db.VarChar(100)
