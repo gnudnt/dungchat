@@ -53,9 +53,7 @@ export const authService = {
     } finally {
       Cookies.remove('accessToken');
       Cookies.remove('user');
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      // Không redirect ở đây - để AuthContext.logout() xử lý redirect
     }
   },
 
