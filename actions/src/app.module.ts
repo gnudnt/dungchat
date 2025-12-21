@@ -5,6 +5,9 @@ import { AuthModule } from './auth/auth.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { ReportsModule } from './reports/reports.module';
 import { AdminModule } from './admin/admin.module';
+import { CommunityModule } from './community/community.module';
+import { ResourceModule } from './resource/resource.module';
+import { UploadModule } from './upload/upload.module';
 // import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -12,10 +15,9 @@ import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { MessagesModule } from './messages/messages.module';
-import { UploadModule } from './upload/upload.module';
 
-console.log("onfig.get('MAIL_HOST')",  process.env.MAIL_USER)
-@Module({ 
+console.log("onfig.get('MAIL_HOST')", process.env.MAIL_USER)
+@Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
@@ -50,6 +52,8 @@ console.log("onfig.get('MAIL_HOST')",  process.env.MAIL_USER)
     AdminModule,
     ConversationsModule,
     MessagesModule,
+    CommunityModule,
+    ResourceModule,
     UploadModule,
   ],
   controllers: [AppController],

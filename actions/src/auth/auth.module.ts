@@ -6,7 +6,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { PrismaModule } from '../../prisma/prisma.module'; // 👈 1. Import module này
+import { PrismaModule } from '../prisma/prisma.module'; // 👈 1. Import module này
 
 @Module({
   imports: [

@@ -4,6 +4,8 @@ import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import NavBar from "@/components/nav-bar"
 import { AuthProvider } from "@/context/AuthContext" // <---Import AuthProvider
+import RoleGuard from "@/components/RoleGuard" // <--- Import RoleGuard
+import { Toaster } from "sonner"
 
 const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
@@ -42,9 +44,12 @@ export default function RootLayout({
       <body className={`font-sans antialiased`}>
         {/* Bọc AuthProvider ở đây để toàn bộ app dùng được context */}
         <AuthProvider>
-          <NavBar />
-          <main className="container mx-auto px-4 py-8">{children}</main>
-          <Analytics />
+          <RoleGuard>
+            <NavBar />
+            <main className="container mx-auto px-4 py-8">{children}</main>
+            <Toaster />
+            <Analytics />
+          </RoleGuard>
         </AuthProvider>
       </body>
     </html>

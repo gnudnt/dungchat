@@ -332,9 +332,18 @@ export class AdminService {
 
   async getViolationKeywords(type?: string) {
     const keywords = this.violationDetection.getViolationKeywords(type as any);
+
+    // Convert Map to plain object for JSON serialization
+    let data: any;
+    if (keywords instanceof Map) {
+      data = Object.fromEntries(keywords);
+    } else {
+      data = keywords;
+    }
+
     return {
       success: true,
-      data: keywords,
+      data,
     };
   }
 
