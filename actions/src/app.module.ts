@@ -10,6 +10,9 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
+import { ConversationsModule } from './conversations/conversations.module';
+import { MessagesModule } from './messages/messages.module';
+import { UploadModule } from './upload/upload.module';
 
 console.log("onfig.get('MAIL_HOST')",  process.env.MAIL_USER)
 @Module({ 
@@ -45,6 +48,9 @@ console.log("onfig.get('MAIL_HOST')",  process.env.MAIL_USER)
     ModerationModule,
     ReportsModule,
     AdminModule,
+    ConversationsModule,
+    MessagesModule,
+    UploadModule,
   ],
   controllers: [AppController],
   providers: [AppService],

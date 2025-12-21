@@ -630,3 +630,5 @@ model UserGoalStats {
   @@unique([userId, tagLearningGoalId])
   @@map("user_goal_stats")
 }
+
+
