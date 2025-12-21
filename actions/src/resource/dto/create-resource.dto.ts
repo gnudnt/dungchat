@@ -12,20 +12,4 @@ export class CreateResourceDto {
     @IsString()
     @IsOptional()
     subject?: string;
-
-    @IsString()
-    @IsOptional()
-    fileName?: string;
-
-    @IsString()
-    @IsOptional()
-    fileUrl?: string;
-
-    @IsString()
-    @IsOptional()
-    fileType?: string;
-
-    @IsString()
-    @IsOptional()
-    fileSize?: string;
 }

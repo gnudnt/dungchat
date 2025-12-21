@@ -23,26 +23,25 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const authHeader = req.headers.get('authorization');
+    const formData = await req.formData();
+
     const resp = await fetch(`${API_BASE}/resource`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: {
+        'Authorization': authHeader || '',
+      },
+      body: formData,
     });
-    return await forwardJsonResponse(resp);
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || String(err) }, { status: 500 });
-  }
-}
 
-export async function DELETE(req: Request) {
-  try {
-    const url = new URL(req.url);
-    const id = url.pathname.split('/').pop();
+    if (!resp.ok) {
+      const errorData = await resp.json().catch(() => ({}));
+      return NextResponse.json(
+        { error: errorData.message || 'Upload failed' },
+        { status: resp.status }
+      );
+    }
 
-    const resp = await fetch(`${API_BASE}/resource/${id}`, {
-      method: 'DELETE',
-    });
     return await forwardJsonResponse(resp);
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || String(err) }, { status: 500 });

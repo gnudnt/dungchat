@@ -1,44 +1,81 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, StreamableFile } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 import { CreateResourceDto } from './dto/create-resource.dto';
+import { Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
 
 @Injectable()
 export class ResourceService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly uploadService: UploadService,
+    ) { }
 
-    async create(userId: string, createResourceDto: CreateResourceDto) {
-        return this.prisma.resource.create({
-            data: {
+    async create(userId: string, dto: CreateResourceDto, file: Express.Multer.File) {
+        try {
+            // Upload file first
+            const fileUrl = await this.uploadService.upload(file);
+
+            // Truncate fields to match schema constraints
+            const title = dto.title?.substring(0, 255) || 'Untitled';
+            const description = dto.description?.substring(0, 1000); // Limit description
+            const subject = dto.subject?.substring(0, 100);
+            const fileName = file.originalname?.substring(0, 255);
+            const fileType = file.mimetype?.substring(0, 50);
+            const fileSize = file.size.toString().substring(0, 50);
+            const truncatedFileUrl = fileUrl?.substring(0, 500);
+
+            console.log('Creating resource with data:', {
                 userId,
-                title: createResourceDto.title,
-                description: createResourceDto.description,
-                subject: createResourceDto.subject,
-                fileName: createResourceDto.fileName,
-                fileUrl: createResourceDto.fileUrl,
-                fileType: createResourceDto.fileType,
-                fileSize: createResourceDto.fileSize,
-            },
-            include: {
-                author: {
-                    select: {
-                        id: true,
-                        email: true,
-                        profile: {
-                            select: {
-                                username: true,
-                                avatarUrl: true,
+                title,
+                description: description?.length,
+                subject,
+                fileName,
+                fileUrl: truncatedFileUrl,
+                fileType,
+                fileSize,
+            });
+
+            // Create resource with file metadata
+            return this.prisma.resource.create({
+                data: {
+                    userId,
+                    title,
+                    description,
+                    subject,
+                    fileName,
+                    fileUrl: truncatedFileUrl,
+                    fileType,
+                    fileSize,
+                },
+                include: {
+                    author: {
+                        select: {
+                            id: true,
+                            email: true,
+                            profile: {
+                                select: {
+                                    username: true,
+                                    avatarUrl: true,
+                                },
                             },
                         },
                     },
                 },
-            },
-        });
+            });
+        } catch (error) {
+            console.error('Error creating resource:', error);
+            throw error;
+        }
     }
 
     async findAll() {
         return this.prisma.resource.findMany({
+            where: {
+                status: 'PUBLISHED',
+            },
             orderBy: { createdAt: 'desc' },
             include: {
                 author: {
@@ -58,7 +95,7 @@ export class ResourceService {
     }
 
     async findOne(id: string) {
-        return this.prisma.resource.findUnique({
+        const resource = await this.prisma.resource.findUnique({
             where: { id },
             include: {
                 author: {
@@ -75,23 +112,69 @@ export class ResourceService {
                 },
             },
         });
+
+        if (!resource) {
+            throw new NotFoundException('Resource not found');
+        }
+
+        return resource;
     }
 
-    async remove(id: string) {
-        // 1. Get resource to find the file path
+    async download(id: string, res: Response): Promise<StreamableFile> {
+        // 1. Get resource
         const resource = await this.prisma.resource.findUnique({
             where: { id },
-            select: { fileUrl: true },
+            select: {
+                fileUrl: true,
+                fileName: true,
+                fileType: true,
+            },
+        });
+
+        if (!resource || !resource.fileUrl) {
+            throw new NotFoundException('Resource or file not found');
+        }
+
+        // 2. Build file path
+        const fileName = path.basename(resource.fileUrl);
+        const filePath = path.join(process.cwd(), 'uploads', fileName);
+
+        // 3. Check if file exists
+        if (!fs.existsSync(filePath)) {
+            throw new NotFoundException('File not found on server');
+        }
+
+        // 4. Create file stream
+        const file = fs.createReadStream(filePath);
+
+        // 5. Set response headers
+        res.set({
+            'Content-Type': resource.fileType || 'application/octet-stream',
+            'Content-Disposition': `attachment; filename="${resource.fileName || fileName}"`,
+        });
+
+        return new StreamableFile(file);
+    }
+
+    async remove(userId: string, id: string) {
+        // 1. Get resource to check ownership and file path
+        const resource = await this.prisma.resource.findUnique({
+            where: { id },
+            select: { userId: true, fileUrl: true },
         });
 
         if (!resource) {
-            throw new Error('Resource not found');
+            throw new NotFoundException('Resource not found');
         }
 
-        // 2. Delete physical file if exists
+        // 2. Check authorization - only author can delete
+        if (resource.userId !== userId) {
+            throw new ForbiddenException('You can only delete your own resources');
+        }
+
+        // 3. Delete physical file if exists
         if (resource.fileUrl) {
             try {
-                // fileUrl is like "/uploads/filename.pdf"
                 const fileName = path.basename(resource.fileUrl);
                 const filePath = path.join(process.cwd(), 'uploads', fileName);
 
@@ -101,14 +184,15 @@ export class ResourceService {
                 }
             } catch (error) {
                 console.error('Error deleting file:', error);
-                // Continue with database deletion even if file deletion fails
             }
         }
 
-        // 3. Delete database record
-        return this.prisma.resource.delete({
+        // 4. Delete database record
+        await this.prisma.resource.delete({
             where: { id },
         });
+
+        return { message: 'Resource deleted successfully' };
     }
 
     async getDemoUserId(): Promise<string> {
