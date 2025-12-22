@@ -15,6 +15,9 @@ import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { MessagesModule } from './messages/messages.module';
+import { SwipesModule } from './swipes/swipes.module';
+import { MatchesModule } from './matches/matches.module';
+import { MatchingEngineModule } from './matching-engine/matching-engine.module';
 
 console.log("onfig.get('MAIL_HOST')", process.env.MAIL_USER)
 @Module({

@@ -173,7 +173,7 @@ export default function ChatInput({
         </div>
       )}
 
-      {/*  PREVIEW FILE (GIỮ NGUYÊN)  */}
+      {/*  PREVIEW FILE */}
       {previewUrl && (
         <div className="flex items-center gap-2 px-2">
           {previewName?.match(/\.(jpg|jpeg|png|gif|webp|bmp)$/i) ? (
@@ -200,7 +200,7 @@ export default function ChatInput({
         </div>
       )}
 
-      {/*  INPUT BAR (GIỮ NGUYÊN) */}
+      {/*  INPUT BAR  */}
       <div className="flex items-center gap-2">
         <button
           onClick={() => setShowEmoji((prev) => !prev)}

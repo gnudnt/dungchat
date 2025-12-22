@@ -465,7 +465,25 @@ useEffect(() => {
     </div>
   </div>
 
-  {/* SEARCH ICON */}
+{/* ACTION ICONS */}
+<div className="flex items-center gap-2">
+  {/* 📹 VIDEO CALL */}
+  <button
+    type="button"
+    className="flex h-10 w-10 items-center justify-center rounded-full text-gray-300 hover:bg-[#3A3B3C] hover:text-white transition"
+    title="Video call"
+    onClick={() => {
+      socket.emit("startVideoCall", {
+        roomId,
+        from: userId,
+        to: otherUserId,
+      });
+    }}
+  >
+    📹
+  </button>
+
+  {/* 🔍 SEARCH */}
   <button
     type="button"
     className="flex h-10 w-10 items-center justify-center rounded-full text-gray-300 hover:bg-[#3A3B3C] hover:text-white transition"
@@ -474,6 +492,7 @@ useEffect(() => {
   >
     🔍
   </button>
+</div>
 </div>
 
 
@@ -659,6 +678,25 @@ if (msg.isPinned) {
         ✏️ Edit
       </button>
     )}
+    
+    {/*  REPORT  */}
+{!isMe && !isRevoked && (
+  <button
+    className="w-full px-3 py-2 text-left text-orange-400 hover:bg-[#3A3B3C]"
+    onClick={() => {
+      socket.emit("reportMessage", {
+        messageId: msg._id,
+        reportedUserId: msg.userId,
+        roomId,
+      });
+
+      setOpenActionFor(null);
+    }}
+  >
+    🚨 Report
+  </button>
+)}
+
 
     {/*  DELETE */}
     <button
