@@ -5,6 +5,9 @@ import ChatInput from "./ChatInput";
 import type { Message } from "@/hooks/useChat";
 import { getSocket } from "@/utils/socketSingleton";
 import MessageSearchPanel from "../chat/MessageSearchPanel";
+import { Video, Search } from "lucide-react";
+import { useOnlineUsers } from "@/context/PresenceContext";
+
 
 
 interface ChatContainerProps {
@@ -14,7 +17,6 @@ interface ChatContainerProps {
   messages: Message[];
   onSendMessage: (content: string, images?: string[], fileUrl?: string) => void;
   uploadFile: (file: File) => Promise<string>;
-  onlineUsers: string[];
   onSendReaction: (messageId: string, type: string) => void;
   otherUserName: string;
 }
@@ -28,7 +30,6 @@ export default function ChatContainer({
   messages,
   onSendMessage,
   uploadFile,
-  onlineUsers,
   onSendReaction,
   otherUserName,
 }: ChatContainerProps) {
@@ -55,6 +56,8 @@ const [isAtBottom, setIsAtBottom] = useState(true);
 const lastMsgIdRef = useRef<string | null>(null);
 const [hasUnreadNewMsg, setHasUnreadNewMsg] = useState(false);
 const CHATSERVER_URL = process.env.NEXT_PUBLIC_CHATSERVER_URL!;
+const searchPanelRef = useRef<HTMLDivElement | null>(null);
+
 
 
 const resolveImageUrl = (img: string) => {
@@ -106,7 +109,12 @@ const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null
 
   const [openSearch, setOpenSearch] = useState(false);
 const [extraMessages, setExtraMessages] = useState<Message[]>([]);
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
+const onlineUsers = useOnlineUsers() ?? [];
+const isOtherOnline = onlineUsers.includes(otherUserId);
+
 
 
   const handleRightClick = (e: React.MouseEvent, messageId: string) => {
@@ -142,6 +150,26 @@ useEffect(() => {
   }
 }, [messages, isAtBottom, userId]);
 
+useEffect(() => {
+  if (!openSearch) return;
+
+  const handleClickOutside = (e: MouseEvent) => {
+    if (
+      searchPanelRef.current &&
+      !searchPanelRef.current.contains(e.target as Node)
+    ) {
+      setOpenSearch(false);
+    }
+  };
+
+  document.addEventListener("mousedown", handleClickOutside);
+
+  return () => {
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
+}, [openSearch]);
+
+
    // THEO DÕI NGƯỜI DÙNG CÓ ĐANG Ở CUỐI KHÔNG
   useEffect(() => {
   const el = messageListRef.current;
@@ -171,8 +199,6 @@ useEffect(() => {
     return () => document.removeEventListener("click", close);
   }, []);
 
-  const isOtherOnline = onlineUsers.includes(otherUserId);
-
 const roomMessages = [
   ...extraMessages,
   ...messages.filter((m) => m.roomId === roomId),
@@ -198,8 +224,6 @@ const roomMessages = [
     : pinnedMessage?.pinnedBy === otherUserId
     ? otherUserName
     : "Someone";
-
-
 
 
 //  XÁC ĐỊNH NỘI DUNG HIỂN THỊ CHO THANH GHIM
@@ -432,17 +456,21 @@ useEffect(() => {
   return (
     <div className="flex h-full flex-col">
       {/* HEADER */}
-<div className="flex items-center justify-between border-b border-[#3A3B3C] bg-[#242526] px-4 py-3 relative">
+<div className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 relative">
   {/*  AVATAR  */}
   <div className="flex items-center gap-3">
-    <div className="relative h-12 w-12 rounded-full bg-gray-500">
+<div className="relative h-12 w-12 rounded-full bg-primary flex items-center justify-center text-black font-bold">
+      {otherUserName?.[0]?.toUpperCase()}
       {isOtherOnline && (
         <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-[#242526]" />
       )}
     </div>
 
     <div className="flex flex-col">
-      <h3 className="text-base font-semibold">{otherUserName}</h3>
+<h3 className="text-lg font-bold text-black">
+  {otherUserName}
+</h3>
+
 
 
       {isTyping ? (
@@ -469,29 +497,42 @@ useEffect(() => {
 <div className="flex items-center gap-2">
   {/* 📹 VIDEO CALL */}
   <button
-    type="button"
-    className="flex h-10 w-10 items-center justify-center rounded-full text-gray-300 hover:bg-[#3A3B3C] hover:text-white transition"
-    title="Video call"
-    onClick={() => {
-      socket.emit("startVideoCall", {
-        roomId,
-        from: userId,
-        to: otherUserId,
-      });
-    }}
-  >
-    📹
-  </button>
+  type="button"
+  className="
+    flex h-10 w-10 items-center justify-center
+    rounded-full
+    text-primary
+    hover:bg-gray-200
+    transition
+  "
+  title="Video call"
+  onClick={() => {
+    socket.emit("startVideoCall", {
+      roomId,
+      from: userId,
+      to: otherUserId,
+    });
+  }}
+>
+  <Video size={20} strokeWidth={2} />
+</button>
 
-  {/* 🔍 SEARCH */}
+  {/* SEARCH */}
   <button
-    type="button"
-    className="flex h-10 w-10 items-center justify-center rounded-full text-gray-300 hover:bg-[#3A3B3C] hover:text-white transition"
-    title="Search in chat"
-    onClick={() => setOpenSearch((prev) => !prev)}
-  >
-    🔍
-  </button>
+  type="button"
+  className="
+    flex h-10 w-10 items-center justify-center
+    rounded-full
+    text-primary
+    hover:bg-gray-200
+    transition
+  "
+  title="Search in chat"
+  onClick={() => setOpenSearch((prev) => !prev)}
+>
+  <Search size={20} strokeWidth={2} />
+</button>
+
 </div>
 </div>
 
@@ -499,20 +540,27 @@ useEffect(() => {
 
       {/*  PINNED MESSAGE BAR */}
 {pinnedMessage && (
-  <div className="flex items-center justify-between bg-yellow-500/10 px-4 py-2 text-sm text-yellow-300 border-b border-yellow-500/30">
-    <div className="flex items-center gap-2 truncate">
+<div className="
+  flex items-center justify-between
+  bg-gray-100
+  px-4 py-2
+  text-sm
+  text-black
+  border-b border-gray-200
+">
+    <div className="flex items-center gap-2 truncate font-semibold ">
       📌
       <span className="truncate">
         {getPinnedPreview(pinnedMessage)}
       </span>
 
-    <span className="text-xs text-yellow-400 opacity-80">
+    <span className="text-xs text-gray-500">  
   – {pinnedByName} pinned
 </span>
     </div>
 
     <button
-      className="text-xs underline hover:text-yellow-400"
+      className="text-xs text-gray-600 hover:text-black hover:font-semibold"
       onClick={() => {
         if (!pinnedMessage._id) return;
 
@@ -527,22 +575,26 @@ useEffect(() => {
   </div>
 )}
 
+
 {openSearch && (
-  <MessageSearchPanel
-    roomId={roomId}
-    onSelect={(messageId) => {
-      setPendingScrollId(messageId);
-      setOpenSearch(false);
-    }}
-  />
+  <div ref={searchPanelRef}>
+    <MessageSearchPanel
+      roomId={roomId}
+      onSelect={(messageId) => {
+        setPendingScrollId(messageId);
+        setOpenSearch(false);
+      }}
+    />
+  </div>
 )}
+
 
 
 
       {/* MESSAGE LIST */}
       <div
   ref={messageListRef}
-  className="flex-1 space-y-4 overflow-y-auto bg-[#18191A] p-4"
+  className="flex-1 space-y-4 overflow-y-auto bg-white p-4 text-black"
 >
 
         {roomMessages
@@ -622,15 +674,17 @@ useEffect(() => {
       top-1/2 -translate-y-1/2
       w-36
       rounded-lg
-      bg-[#242526]
+      bg-gray-200
       shadow-lg
-      border border-gray-600
+      border border-gray-300
       text-sm
+      rounded-lg
+      overflow-hidden
     `}
   >
     {/* ↩️ REPLY */}
     <button
-      className="w-full px-3 py-2 text-left hover:bg-[#3A3B3C]"
+      className="w-full px-3 py-2 text-left hover:bg-gray-300"
       onClick={() => {
         setReplyingMessage({
           messageId: msg._id!,
@@ -647,7 +701,7 @@ useEffect(() => {
 
     {/* 📌 PIN / UNPIN */}
 <button
-  className="w-full px-3 py-2 text-left hover:bg-[#3A3B3C]"
+  className="w-full px-3 py-2 text-left hover:bg-gray-300"
   onClick={() => {
     if (!msg._id) return;
 if (msg.isPinned) {
@@ -668,7 +722,7 @@ if (msg.isPinned) {
     {/*  EDIT — chỉ tin của mình */}
     {isMe && !isRevoked && msg.content && (
       <button
-        className="w-full px-3 py-2 text-left hover:bg-[#3A3B3C]"
+        className="w-full px-3 py-2 text-left hover:bg-gray-300"
         onClick={() => {
           setEditingId(msg._id!);
           setEditText(displayContent || "");
@@ -682,7 +736,7 @@ if (msg.isPinned) {
     {/*  REPORT  */}
 {!isMe && !isRevoked && (
   <button
-    className="w-full px-3 py-2 text-left text-orange-400 hover:bg-[#3A3B3C]"
+    className="w-full px-3 py-2 text-left text-red-600 hover:bg-gray-300"
     onClick={() => {
       socket.emit("reportMessage", {
         messageId: msg._id,
@@ -700,7 +754,7 @@ if (msg.isPinned) {
 
     {/*  DELETE */}
     <button
-      className="w-full px-3 py-2 text-left text-red-400 hover:bg-[#3A3B3C]"
+      className="w-full px-3 py-2 text-left text-black hover:bg-gray-300"
       onClick={() => {
         setOpenDeleteFor({
           messageId: msg._id!,
@@ -787,8 +841,9 @@ if (msg.isPinned) {
     rounded-2xl px-4 py-2 shadow transition-all duration-300
     ${
       isMe
-        ? "rounded-br-none bg-primary text-white"
-        : "rounded-bl-none bg-[#3A3B3C] text-white"
+  ? "rounded-br-none bg-primary text-black"
+  : "rounded-bl-none bg-gray-100 text-black border border-gray-200"
+
     }
     ${
       msg._id === highlightMessageId &&
@@ -920,7 +975,7 @@ if (msg.isPinned) {
         target="_blank"
         className={`
           block rounded-lg px-3 py-2 text-sm shadow
-          ${isMe ? "bg-primary text-white" : "bg-gray-200 text-gray-800"}
+          ${isMe ? "bg-primary text-black" : "bg-gray-200 text-black"}
         `}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -1088,8 +1143,8 @@ if (msg.isPinned) {
   roomId={roomId}
   replyingMessage={replyingMessage}
   clearReply={() => setReplyingMessage(null)}
-  otherUserId={otherUserId}          // ✅ ADD
-  otherUserName={otherUserName}      // ✅ ADD
+  otherUserId={otherUserId}          
+  otherUserName={otherUserName}      
   currentUserId={userId}  
 />
     </div>

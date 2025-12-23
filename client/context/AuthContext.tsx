@@ -5,6 +5,8 @@ import { authService } from "@/lib/auth"
 import { userService } from "@/lib/user"
 import { useRouter } from "next/navigation"
 import Cookies from "js-cookie"
+import { getSocket } from "@/utils/socketSingleton";
+
 
 interface User {
   id: string;
@@ -97,6 +99,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
     initAuth()
   }, [])
+
+  useEffect(() => {
+  if (!user?.id) return;
+
+  const socket = getSocket();
+  socket.emit("registerUser", user.id);
+
+}, [user?.id]);
 
   const login = async (data: any) => {
     await authService.login(data)

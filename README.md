@@ -581,3 +581,23 @@ Truy cập Swagger UI để xem tài liệu API:
 
 ## 📄 License
 Distributed under the MIT License.
+
+
+
+### 5. Test chat
+# Start Actions 
+```bash
+cd actions
+npm install
+npx tsx scripts/seed-users-to-mongo.ts
+npx tsx prisma/seed-matches.ts
+npx tsx scripts/seed-chat.ts
+npm run start:dev
+
+# Start Chatserver
+cd chatserver
+npm run dev
+
+# Start client
+cd client
+npm run dev

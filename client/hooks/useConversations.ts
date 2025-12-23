@@ -22,11 +22,7 @@ export function useConversations(
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const socket: Socket = getSocket();
 
-  /*  REGISTER USER (SOCKET)  */
-  useEffect(() => {
-    if (!currentUser) return;
-    socket.emit("registerUser", currentUser);
-  }, [currentUser, socket]);
+
 
   /* LOAD TỪ BACKEND (CHỈ 1 LẦN)*/
   useEffect(() => {

@@ -45,11 +45,20 @@ export default function ConversationItem({
     <div
       onClick={onClick}
       className={`flex items-center justify-between px-4 py-3 cursor-pointer ${
-        active ? "bg-[#3A3B3C]" : "hover:bg-[#3A3B3C]/60"
+        active ? "bg-orange-50" : "hover:bg-gray-100"
+
       }`}
     >
       <div className="flex items-center gap-3">
-        <div className="relative h-12 w-12 rounded-full bg-gray-500">
+        <div className="
+  relative h-12 w-12 rounded-full
+  bg-primary
+  text-black
+  flex items-center justify-center
+  font-semibold
+">
+  {name.charAt(0).toUpperCase()}
+
           {online && (
             <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-[#18191A]" />
           )}
@@ -66,7 +75,7 @@ export default function ConversationItem({
       </div>
 
       {unread > 0 && (
-        <span className="rounded-full bg-blue-500 text-xs px-2 py-0.5">
+<span className="rounded-full bg-primary text-white text-xs px-2 py-0.5">
           {unread}
         </span>
       )}

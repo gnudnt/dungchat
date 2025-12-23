@@ -3,12 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import ConversationItem from "./ConversationItem";
 import type { Conversation } from "@/hooks/useConversations";
-
-
+import { useOnlineUsers } from "@/context/PresenceContext";
 
 interface SidebarProps {
   currentUser: string;
-  onlineUsers: string[];
   activeRoom: string | null;
   onSelectRoom: (roomId: string) => void;
   conversations: Conversation[];
@@ -31,17 +29,14 @@ const RECENT_KEY = "recent_chat_searches";
 
 export default function Sidebar({
   currentUser,
-  onlineUsers,
   activeRoom,
   onSelectRoom,
-  conversations, // ✅ THÊM DÒNG NÀY
+  conversations, 
 }: SidebarProps) {
 
- // 1️⃣ STATE TRƯỚC
+const onlineUsers = useOnlineUsers();
 const [search, setSearch] = useState("");
 const [recentSearches, setRecentSearches] = useState<string[]>([]);
-
-
 
 
   // 🔁 LOAD RECENT SEARCH
@@ -82,9 +77,9 @@ const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
 
   return (
-<div className="w-[260px] flex flex-col h-full min-h-0 bg-[#18191A] border-r border-[#3A3B3C] text-white">
+<div className="w-[260px] flex flex-col h-full min-h-0 bg-white border-r border-gray-200 text-black">
       {/* HEADER */}
-      <div className="px-4 py-3 border-b border-[#3A3B3C] text-lg font-semibold">
+<div className="px-4 py-3 border-b border-[#E5E7EB] text-xl font-bold">
         Messages
       </div>
 
@@ -95,17 +90,19 @@ const [recentSearches, setRecentSearches] = useState<string[]>([]);
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search users..."
           className="
-            w-full rounded-lg px-3 py-2 text-sm
-            bg-[#242526] text-white
-            outline-none
-            focus:ring-2 focus:ring-blue-500
-          "
+  w-full rounded-lg px-3 py-2 text-sm
+  bg-white text-black
+  border border-gray-300
+  outline-none
+  focus:ring-1 focus:border-black
+"
+
         />
 
         {/* 🕘 RECENT SEARCH */}
         {search.trim() && recentSearches.length > 0 && (
           <div className="mt-2">
-            <div className="text-xs text-gray-400 mb-1">
+<div className="text-sm font-semibold text-gray-600 mb-1">
               Recent searches
             </div>
 
@@ -116,8 +113,8 @@ const [recentSearches, setRecentSearches] = useState<string[]>([]);
                   className="
                     flex items-center gap-1
                     text-xs px-2 py-1 rounded-full
-                    bg-[#3A3B3C]
-                    hover:bg-[#4A4B4C]
+                    bg-gray-100
+                    hover:bg-gray-200
                   "
                 >
                   {/* 🔍 Click để tìm */}

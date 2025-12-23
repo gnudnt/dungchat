@@ -136,7 +136,7 @@ export default function ChatInput({
   };
 
   return (
-    <div className="flex flex-col gap-2 p-2 border-t border-gray-700 bg-[#242526] relative">
+<div className="flex flex-col gap-2 p-2 border-t border-gray-200 bg-white relative">
       {/*  REPLY PREVIEW (NEW) */}
       {replyingMessage && (
         <div className="flex items-start justify-between rounded-lg bg-[#3A3B3C] px-3 py-2 text-sm text-white">
@@ -183,7 +183,7 @@ export default function ChatInput({
               className="max-h-24 rounded-md object-contain"
             />
           ) : (
-            <div className="px-3 py-2 rounded bg-gray-600 text-xs text-white">
+            <div className="px-3 py-2 rounded-lg border border-gray-300 bg-gray-100 text-xs text-black flex items-center gap-2">
               📎 {previewName}
             </div>
           )}
@@ -193,7 +193,7 @@ export default function ChatInput({
               setPreviewUrl(null);
               setPreviewName(null);
             }}
-            className="text-xs text-red-400 hover:underline"
+            className="text-xs text-black hover:underline"
           >
             Hủy
           </button>
@@ -204,7 +204,7 @@ export default function ChatInput({
       <div className="flex items-center gap-2">
         <button
           onClick={() => setShowEmoji((prev) => !prev)}
-          className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-gray-600"
+className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-gray-200"
         >
           😀
         </button>
@@ -218,21 +218,21 @@ export default function ChatInput({
           }}
           onKeyDown={handleKeyDown}
           placeholder="Type a message..."
-          className="flex-1 px-4 py-2 rounded-full bg-[#3A3B3C] text-white outline-none focus:ring-2 focus:ring-blue-500"
+  className="flex-1 px-4 py-2 rounded-full bg-gray-100 text-black outline-none focus:ring-1 focus:border-black"
         />
 
         <input type="file" ref={fileRef} className="hidden" onChange={handleFileChange} />
 
         <button
           onClick={() => fileRef.current?.click()}
-          className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-gray-600"
+className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-gray-200"
         >
           📎
         </button>
 
         <button
           onClick={handleSend}
-          className="h-10 w-10 flex items-center justify-center bg-blue-600 text-white rounded-full hover:bg-blue-700"
+          className="h-10 w-10 flex items-center justify-center bg-primary text-black rounded-full hover:bg-orange-600"
         >
           ➤
         </button>

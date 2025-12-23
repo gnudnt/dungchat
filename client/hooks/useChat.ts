@@ -41,7 +41,6 @@ export function useChat(userId?: string | null) {
     Record<string, Message[]>
   >({});
 
-  const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
 
   const socketRef = useRef<Socket | null>(null);
   const currentRoom = useRef<string>("");
@@ -59,9 +58,6 @@ export function useChat(userId?: string | null) {
       console.log("🔌 Socket connected:", socket.id);
     });
 
-    socket.on("onlineUsers", (users: string[]) => {
-      setOnlineUsers(users);
-    });
 
     // 🔹 LOAD MESSAGE KHI JOIN ROOM
     socket.on("loadMessages", (msgs: Message[]) => {
@@ -144,7 +140,6 @@ export function useChat(userId?: string | null) {
     });
 
     return () => {
-      socket.off("onlineUsers");
       socket.off("loadMessages");
       socket.off("receiveMessage");
       socket.off("reactionUpdated");
@@ -154,19 +149,6 @@ export function useChat(userId?: string | null) {
     };
   }, []);
 
-  /* ===============================
-   * REGISTER USER
-   * =============================== */
-  useEffect(() => {
-    const socket = socketRef.current;
-    if (!socket || !userId) return;
-
-    socket.emit("registerUser", userId);
-
-    if (currentRoom.current) {
-      socket.emit("joinRoom", currentRoom.current);
-    }
-  }, [userId]);
 
   /* ===============================
    * JOIN ROOM (KHÔNG XOÁ MESSAGE)
@@ -284,7 +266,6 @@ export function useChat(userId?: string | null) {
 
   return {
     messages,
-    onlineUsers,
     joinRoom,
     sendMessage,
     sendReaction,

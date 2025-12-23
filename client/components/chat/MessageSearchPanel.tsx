@@ -63,13 +63,13 @@ setResults(Array.isArray(data) ? data : []);
   }, [keyword, roomId]);
 
   return (
-    <div className="absolute right-4 top-16 z-50 w-80 rounded-xl bg-[#242526] shadow-xl border border-gray-700">
-      <div className="p-3 border-b border-gray-700">
+<div className="absolute top-14 right-4 z-50 rounded-2xl bg-gray-200 p-3 shadow-xl border border-gray-300">
+      <div className="p-3">
         <input
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           placeholder="Search in chat..."
-          className="w-full rounded-lg bg-[#3A3B3C] px-3 py-2 text-sm text-white outline-none"
+  className="w-full rounded-xl bg-gray-300 px-4 py-2 text-black outline-none focus:ring-2 focus:ring-gray-400"
         />
       </div>
 
@@ -89,7 +89,7 @@ setResults(Array.isArray(data) ? data : []);
         {results.map((msg) => (
           <div
             key={msg._id}
-            className="cursor-pointer px-3 py-2 hover:bg-[#3A3B3C] text-sm text-white"
+            className="cursor-pointer px-3 py-2 hover:bg-gray-300 text-sm text-black"
             onClick={() => onSelect(msg._id)}
           >
             <div className="line-clamp-2">{msg.content || "📎 File / Image"}</div>

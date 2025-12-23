@@ -13,7 +13,6 @@ interface ChatWindowProps {
   joinRoom: (roomId: string) => void;
   sendMessage: (content: string, images?: string[], fileUrl?: string) => void;
   uploadFile: (file: File) => Promise<string>;
-  onlineUsers: string[];
   sendReaction: (messageId: string, type: string) => void;
   conversation?: Conversation; 
 }
@@ -25,7 +24,6 @@ export default function ChatWindow({
   joinRoom,
   sendMessage,
   uploadFile,
-  onlineUsers,
   sendReaction,
   conversation,
 }: ChatWindowProps) {
@@ -36,7 +34,7 @@ export default function ChatWindow({
 
   if (!roomId) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-[#18191A] text-gray-400">
+      <div className="flex flex-1 items-center justify-center bg-white text-gray-400">
         Choose a chat to start.
       </div>
     );
@@ -54,7 +52,6 @@ export default function ChatWindow({
   messages={messages}
   onSendMessage={sendMessage}
   uploadFile={uploadFile}
-  onlineUsers={onlineUsers}
   onSendReaction={sendReaction}
       />
     </div>
