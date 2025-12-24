@@ -132,7 +132,7 @@ useEffect(() => {
   if (lastMsgIdRef.current === last._id) return;
   lastMsgIdRef.current = last._id;
 
-  //  CHÍNH MÌNH GỬI → LUÔN SCROLL
+  //  MÌNH GỬI LUÔN SCROLL
   if (last.userId === userId) {
     requestAnimationFrame(() => {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -170,7 +170,7 @@ useEffect(() => {
 }, [openSearch]);
 
 
-   // THEO DÕI NGƯỜI DÙNG CÓ ĐANG Ở CUỐI KHÔNG
+   // SCROLL LISTENER
   useEffect(() => {
   const el = messageListRef.current;
   if (!el) return;
@@ -214,9 +214,15 @@ const roomMessages = [
 
   const isLastMine = lastMessage?.userId === userId;
   const isSeen = isLastMine && lastMessage?.readBy?.includes(otherUserId);
-  const pinnedMessage = [...roomMessages]
+ const pinnedMessage = [...roomMessages]
   .reverse()
-  .find((m) => m.isPinned);
+  .find(
+    (m) =>
+      m.isPinned &&
+      !m.isRevoked &&
+      !revokedMessages.includes(m._id!)
+  );
+
 
   const pinnedByName =
   pinnedMessage?.pinnedBy === userId
@@ -226,7 +232,7 @@ const roomMessages = [
     : "Someone";
 
 
-//  XÁC ĐỊNH NỘI DUNG HIỂN THỊ CHO THANH GHIM
+//  PREVIEW TEXT FOR PINNED MESSAGE
 const getPinnedPreview = (msg: Message) => {
   if (msg.images && msg.images.length > 0) {
     return "Ảnh";
@@ -242,7 +248,6 @@ const getPinnedPreview = (msg: Message) => {
 useEffect(() => {
   if (!pendingScrollId) return;
 
-  // nếu message đã render → thôi
   if (messageRefs.current[pendingScrollId]) return;
 
   const fetchMessage = async () => {
@@ -268,7 +273,6 @@ useEffect(() => {
 useEffect(() => {
   if (!pendingScrollId) return;
 
-  // đợi DOM render xong thật sự
   const raf = requestAnimationFrame(() => {
     const el = messageRefs.current[pendingScrollId];
     if (!el) return;
@@ -317,7 +321,7 @@ useEffect(() => {
   }, [messages, roomId]); 
   
 
-  //  REALTIME REVOKE MESSAGE (FOR EVERYONE)
+  //  REALTIME REVOKE MESSAGE 
   useEffect(() => {
     const handler = ({ messageId }: { messageId: string }) => {
       setRevokedMessages((prev) =>
@@ -331,7 +335,7 @@ useEffect(() => {
 
 
 
-  //  CLICK RA NGOÀI → HỦY EDIT
+  //  HỦY EDIT
 useEffect(() => {
   if (!editingId) return;
 
@@ -361,10 +365,8 @@ useEffect(() => {
 
     if (!messageId || typeof content !== "string") return;
 
-    // cache nội dung mới để UI update ngay mà không sửa props
     setEditedCache((prev) => ({ ...prev, [messageId]: content }));
 
-    // nếu đang edit đúng message đó thì đóng input
     if (editingId === messageId) {
       setEditingId(null);
     }
@@ -374,14 +376,13 @@ useEffect(() => {
   return () => socket.off("messageEdited", handler);
 }, [socket, editingId]);
 
-  // reset cache theo room để khỏi "dính" room khác
   useEffect(() => {
     setEditedCache({});
     setEditingId(null);
     setEditText("");
   }, [roomId]);
 
-  //  CLICK RA NGOÀI → ĐÓNG ACTION MENU
+  //  CLOSE ACTION MENU
 useEffect(() => {
   if (!openActionFor) return;
 
@@ -575,11 +576,11 @@ useEffect(() => {
   </div>
 )}
 
-
 {openSearch && (
   <div ref={searchPanelRef}>
     <MessageSearchPanel
       roomId={roomId}
+      hiddenMessageIds={hiddenMessages} 
       onSelect={(messageId) => {
         setPendingScrollId(messageId);
         setOpenSearch(false);
@@ -587,8 +588,6 @@ useEffect(() => {
     />
   </div>
 )}
-
-
 
 
       {/* MESSAGE LIST */}
@@ -633,10 +632,10 @@ useEffect(() => {
 
                 {!isMe ? (
                   showAvatar ? (
-                    <img
-                      src={avatarSrc}
-                      className="h-6 w-6 rounded-full object-cover self-end mb-1"
-                    />
+                    <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center text-black text-xs font-bold self-end mb-1">
+  {otherUserName?.[0]?.toUpperCase()}
+</div>
+
                   ) : (
                     <div className="h-6 w-6" />
                   )
@@ -682,77 +681,76 @@ useEffect(() => {
       overflow-hidden
     `}
   >
-    {/* ↩️ REPLY */}
-    <button
-      className="w-full px-3 py-2 text-left hover:bg-gray-300"
-      onClick={() => {
-        setReplyingMessage({
-          messageId: msg._id!,
-          userId: msg.userId,
-          content: msg.content,
-          images: msg.images,
-          fileUrl: msg.fileUrl,
-        });
-        setOpenActionFor(null);
-      }}
-    >
-      ↩️ Reply
-    </button>
+  {/*  REVOKED  */}
+    {!isRevoked && (
+      <>
+        {/* ↩️ REPLY */}
+        <button
+          className="w-full px-3 py-2 text-left hover:bg-gray-300"
+          onClick={() => {
+            setReplyingMessage({
+              messageId: msg._id!,
+              userId: msg.userId,
+              content: msg.content,
+              images: msg.images,
+              fileUrl: msg.fileUrl,
+            });
+            setOpenActionFor(null);
+          }}
+        >
+          ↩️ Reply
+        </button>
 
-    {/* 📌 PIN / UNPIN */}
-<button
-  className="w-full px-3 py-2 text-left hover:bg-gray-300"
-  onClick={() => {
-    if (!msg._id) return;
-if (msg.isPinned) {
-  socket.emit("unpinMessage", { messageId: msg._id });
-} else {
-  socket.emit("pinMessage", { messageId: msg._id });
-}
+        {/*  PIN / UNPIN */}
+        <button
+          className="w-full px-3 py-2 text-left hover:bg-gray-300"
+          onClick={() => {
+            if (!msg._id) return;
+            if (msg.isPinned) {
+              socket.emit("unpinMessage", { messageId: msg._id });
+            } else {
+              socket.emit("pinMessage", { messageId: msg._id });
+            }
+            setOpenActionFor(null);
+          }}
+        >
+          {msg.isPinned ? "📌 Unpin" : "📌 Pin"}
+        </button>
 
+        {/*  EDIT  */}
+        {isMe && msg.content && (
+          <button
+            className="w-full px-3 py-2 text-left hover:bg-gray-300"
+            onClick={() => {
+              setEditingId(msg._id!);
+              setEditText(displayContent || "");
+              setOpenActionFor(null);
+            }}
+          >
+            ✏️ Edit
+          </button>
+        )}
 
-
-    setOpenActionFor(null);
-  }}
->
-  {msg.isPinned ? "📌 Unpin" : "📌 Pin"}
-</button>
-
-
-    {/*  EDIT — chỉ tin của mình */}
-    {isMe && !isRevoked && msg.content && (
-      <button
-        className="w-full px-3 py-2 text-left hover:bg-gray-300"
-        onClick={() => {
-          setEditingId(msg._id!);
-          setEditText(displayContent || "");
-          setOpenActionFor(null);
-        }}
-      >
-        ✏️ Edit
-      </button>
+        {/*  REPORT  */}
+        {!isMe && (
+          <button
+            className="w-full px-3 py-2 text-left text-red-600 hover:bg-gray-300"
+            onClick={() => {
+              socket.emit("reportMessage", {
+                messageId: msg._id,
+                reportedUserId: msg.userId,
+                roomId,
+              });
+              setOpenActionFor(null);
+            }}
+          >
+            🚨 Report
+          </button>
+        )}
+      </>
     )}
-    
-    {/*  REPORT  */}
-{!isMe && !isRevoked && (
-  <button
-    className="w-full px-3 py-2 text-left text-red-600 hover:bg-gray-300"
-    onClick={() => {
-      socket.emit("reportMessage", {
-        messageId: msg._id,
-        reportedUserId: msg.userId,
-        roomId,
-      });
 
-      setOpenActionFor(null);
-    }}
-  >
-    🚨 Report
-  </button>
-)}
-
-
-    {/*  DELETE */}
+    {/* RECALL */}
     <button
       className="w-full px-3 py-2 text-left text-black hover:bg-gray-300"
       onClick={() => {
@@ -773,8 +771,8 @@ if (msg.isPinned) {
   <div
     className={`rounded-2xl px-4 py-2 text-sm italic ${
       isMe
-        ? "rounded-br-none bg-[#3A3B3C] text-gray-300"
-        : "rounded-bl-none bg-[#3A3B3C] text-gray-300"
+        ? "rounded-br-none bg-gray-600/40 text-gray-500"
+        : "rounded-bl-none bg-gray-600/40 text-gray-500"
     }`}
   >
     Message has been recalled
@@ -783,44 +781,52 @@ if (msg.isPinned) {
   msg.content && (
     <>
       {/*  REPLY PREVIEW  */}
-      {msg.replyTo && (
-  <div
-    className={`
-      mb-1 rounded-lg px-3 py-2 text-xs cursor-pointer
-      ${isMe ? "bg-yellow-700/30" : "bg-gray-600/40"}
-      border-l-4 border-blue-400
-      hover:opacity-80
-    `}
-    onClick={() => {
-      const targetId = msg.replyTo?.messageId;
-      if (!targetId) return;
+     {msg.replyTo && (() => {
+  const targetId = msg.replyTo.messageId;
+  const isTargetRevoked = revokedMessages.includes(targetId);
 
-      const el = messageRefs.current[targetId];
-      if (el) {
+  return (
+    <div
+      className={`
+        mb-1 rounded-lg px-3 py-2 text-xs
+        ${isTargetRevoked
+          ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+          : isMe
+          ? "bg-gray-600/40 cursor-pointer hover:opacity-80"
+          : "bg-gray-600/40 cursor-pointer hover:opacity-80"}
+        border-l-4 ${isTargetRevoked ? "border-gray-400" : "border-blue-400"}
+      `}
+      onClick={() => {
+        if (isTargetRevoked) return;
+
+        const el = messageRefs.current[targetId];
+        if (!el) return;
+
         el.scrollIntoView({
           behavior: "smooth",
           block: "center",
         });
 
         setHighlightMessageId(targetId);
-
-        // tắt highlight 
-        setTimeout(() => {
-          setHighlightMessageId(null);
-        }, 1500);
-      }
-    }}
-  >
-          <div className="font-semibold text-blue-400 mb-0.5">
+        setTimeout(() => setHighlightMessageId(null), 1500);
+      }}
+    >
+     <div className="font-semibold mb-0.5">
   ↩️{" "}
-  {msg.replyTo.userId === userId
-    ? "You"
-    : msg.replyTo.userId === otherUserId
-    ? otherUserName
-    : "Someone"}
+  {msg.replyTo.userId === userId ? (
+  <span className="text-blue-600">You</span>
+) : msg.replyTo.userId === otherUserId ? (
+  <span className="text-blue-600">{otherUserName}</span>
+) : null}
 </div>
 
 
+      {isTargetRevoked ? (
+        <div className="italic text-gray-500">
+          Message has been recalled
+        </div>
+      ) : (
+        <>
           {msg.replyTo.content && (
             <div className="line-clamp-2 text-gray-200">
               {msg.replyTo.content}
@@ -828,12 +834,16 @@ if (msg.isPinned) {
           )}
 
           {msg.replyTo.images?.length ? (
-            <div className="italic text-gray-300">📷 Ảnh</div>
+            <div className="italic text-gray-300">📷 Image</div>
           ) : msg.replyTo.fileUrl ? (
             <div className="italic text-gray-300">📎 File</div>
           ) : null}
-        </div>
+        </>
       )}
+    </div>
+  );
+})()}
+
 
    {/* 💬 MESSAGE BUBBLE — CHỈ HIGHLIGHT KHI LÀ TEXT */}
 <div
@@ -1043,10 +1053,10 @@ if (msg.isPinned) {
           <div className="pr-2 text-right text-xs text-gray-400 flex items-center justify-end gap-1">
             {isSeen ? (
               <>
-                <img
-                  src={`/avatars/${otherUserId}.png`}
-                  className="h-4 w-4 rounded-full object-cover"
-                />
+                <div className="h-4 w-4 rounded-full bg-primary flex items-center justify-center text-black text-[10px] font-bold">
+  {otherUserName?.[0]?.toUpperCase()}
+</div>
+
                 <span>Seen</span>
               </>
             ) : (
@@ -1058,10 +1068,10 @@ if (msg.isPinned) {
         {/* TYPING BUBBLE */}
         {isTyping && (
           <div className="flex items-end gap-2 mb-2">
-            <img
-              src={`/avatars/${otherUserId}.png`}
-              className="h-6 w-6 rounded-full object-cover mb-1"
-            />
+           <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center text-black text-xs font-bold mb-1">
+  {otherUserName?.[0]?.toUpperCase()}
+</div>
+
             <div className="bg-[#3A3B3C] px-4 py-2 rounded-2xl rounded-bl-none flex gap-1">
               <span className="w-2 h-2 bg-gray-300 rounded-full animate-bounce" />
               <span className="w-2 h-2 bg-gray-300 rounded-full animate-bounce delay-150" />

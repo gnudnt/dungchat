@@ -22,7 +22,11 @@ export function useConversations(
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const socket: Socket = getSocket();
 
-
+  /*  REGISTER USER (SOCKET)  */
+  useEffect(() => {
+    if (!currentUser) return;
+    socket.emit("registerUser", currentUser);
+  }, [currentUser, socket]);
 
   /* LOAD TỪ BACKEND (CHỈ 1 LẦN)*/
   useEffect(() => {
@@ -110,23 +114,16 @@ export function useConversations(
 }, [activeRoom, currentUser, socket]);
 
 
-  /* RESET UNREAD KHI MỞ ROOM */
-  useEffect(() => {
-    if (!activeRoom) return;
+  /* RESET UNREAD */
+useEffect(() => {
+  if (!activeRoom) return;
 
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.roomId === activeRoom
-          ? { ...c, unreadCount: 0 }
-          : c
-      )
-    );
+  socket.emit("markAsRead", {
+    roomId: activeRoom,
+    userId: currentUser,
+  });
+}, [activeRoom, currentUser, socket]);
 
-    socket.emit("markAsRead", {
-      roomId: activeRoom,
-      userId: currentUser,
-    });
-  }, [activeRoom, currentUser, socket]);
 
   return {
     conversations,

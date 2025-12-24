@@ -139,9 +139,9 @@ export default function ChatInput({
 <div className="flex flex-col gap-2 p-2 border-t border-gray-200 bg-white relative">
       {/*  REPLY PREVIEW (NEW) */}
       {replyingMessage && (
-        <div className="flex items-start justify-between rounded-lg bg-[#3A3B3C] px-3 py-2 text-sm text-white">
+        <div className="flex items-start justify-between rounded-lg bg-gray-600/40 px-3 py-2 text-sm text-white">
           <div className="flex flex-col gap-1">
-            <span className="text-xs text-blue-400">
+            <span className="text-xs text-blue-600 font-semibold">
   Replying to{" "}
   {replyingMessage.userId === currentUserId
     ? "You"

@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 interface MessageSearchPanelProps {
   roomId: string;
   onSelect: (messageId: string) => void;
+  hiddenMessageIds: string[];
 }
 
 export default function MessageSearchPanel({
   roomId,
   onSelect,
+  hiddenMessageIds,
 }: MessageSearchPanelProps) {
   const [keyword, setKeyword] = useState("");
   const [results, setResults] = useState<any[]>([]);
@@ -48,7 +50,18 @@ if (!res.ok) {
 }
 
 const data = await res.json();
-setResults(Array.isArray(data) ? data : []);
+const filtered = (Array.isArray(data) ? data : []).filter((msg) => {
+  // ❌ bỏ message đã revoke cho tất cả
+  if (msg.isRevoked) return false;
+
+  // ❌ bỏ message đã remove for me (hidden)
+  if (hiddenMessageIds.includes(msg._id)) return false;
+
+  return true;
+});
+
+setResults(filtered);
+
 
       } catch (e) {
         console.error("Search error:", e);

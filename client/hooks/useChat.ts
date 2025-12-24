@@ -150,9 +150,7 @@ export function useChat(userId?: string | null) {
   }, []);
 
 
-  /* ===============================
-   * JOIN ROOM (KHÔNG XOÁ MESSAGE)
-   * =============================== */
+  /* JOIN ROOM  */
   const joinRoom = useCallback((roomId: string) => {
     const socket = socketRef.current;
     if (!socket || !roomId) return;
@@ -165,9 +163,7 @@ export function useChat(userId?: string | null) {
     socket.emit("joinRoom", roomId);
   }, []);
 
-  /* ===============================
-   * SEND MESSAGE
-   * =============================== */
+  /* SEND MESSAGE */
   const sendMessage = useCallback(
     (
       content: string,
@@ -196,9 +192,7 @@ export function useChat(userId?: string | null) {
     [userId]
   );
 
-  /* ===============================
-   * REACTION
-   * =============================== */
+  /* REACTION */
   const sendReaction = useCallback(
     (messageId: string, type: string) => {
       const socket = socketRef.current;
@@ -213,9 +207,7 @@ export function useChat(userId?: string | null) {
     [userId]
   );
 
-  /* ===============================
-   * TYPING
-   * =============================== */
+  /*  TYPING */
   const sendTyping = useCallback(
     (roomId: string) => {
       const socket = socketRef.current;
@@ -236,9 +228,7 @@ export function useChat(userId?: string | null) {
     [userId]
   );
 
-  /* ===============================
-   * UPLOAD FILE
-   * =============================== */
+  /*  UPLOAD FILE */
   const uploadFile = useCallback(async (file: File): Promise<string> => {
     const ACTIONS_URL = process.env.NEXT_PUBLIC_ACTIONS_URL!;
     const formData = new FormData();
@@ -257,9 +247,7 @@ export function useChat(userId?: string | null) {
     return `${ACTIONS_URL}${data.url}`;
   }, []);
 
-  /* ===============================
-   * MESSAGE HIỆN TẠI (THEO ROOM)
-   * =============================== */
+  /*  MESSAGE HIỆN TẠI (THEO ROOM) */
   const messages = currentRoom.current
     ? messagesByRoom[currentRoom.current] || []
     : [];

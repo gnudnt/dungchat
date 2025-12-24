@@ -68,9 +68,17 @@ export default function ConversationItem({
 <span className="font-semibold">
   {highlightText(name, highlight)}
 </span>
-          <span className="text-xs text-gray-400 truncate w-[140px]">
-            {lastMessage || "…"}
-          </span>
+          <span
+  className={`
+    text-xs truncate w-[140px]
+    ${unread > 0 && !active
+      ? "font-semibold text-black"
+      : "text-gray-400"}
+  `}
+>
+  {lastMessage || "…"}
+</span>
+
         </div>
       </div>
 
